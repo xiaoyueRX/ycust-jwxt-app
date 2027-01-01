@@ -79,17 +79,25 @@ jobs:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
           UPDATE_MANIFEST_URL: ${{ secrets.UPDATE_MANIFEST_URL }}
         run: |
+          FULL_VER=$(grep '^version:' pubspec.yaml | head -n 1 | awk '{print $2}')
+          APP_VERSION=$(echo "$FULL_VER" | cut -d'+' -f1)
+          APP_BUILD_NUMBER=$(echo "$FULL_VER" | cut -d'+' -f2)
+          echo "BUILDING_VERSION=${APP_VERSION}+${APP_BUILD_NUMBER}"
           if [ -n "$SHOREBIRD_TOKEN" ] && [ -f shorebird.yaml ]; then
             shorebird release android \
               --artifact apk \
               --flutter-version=3.50.4 \
               -- \
               --tree-shake-icons \
+              --dart-define=APP_VERSION="$APP_VERSION" \
+              --dart-define=APP_BUILD_NUMBER="$APP_BUILD_NUMBER" \
               --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL"
           else
             flutter build apk --release \
               --target-platform android-arm64 \
               --tree-shake-icons \
+              --dart-define=APP_VERSION="$APP_VERSION" \
+              --dart-define=APP_BUILD_NUMBER="$APP_BUILD_NUMBER" \
               --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL"
           fi
           ls -lh build/app/outputs/flutter-apk/
@@ -100,12 +108,18 @@ jobs:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
           UPDATE_MANIFEST_URL: ${{ secrets.UPDATE_MANIFEST_URL }}
         run: |
+          FULL_VER=$(grep '^version:' pubspec.yaml | head -n 1 | awk '{print $2}')
+          APP_VERSION=$(echo "$FULL_VER" | cut -d'+' -f1)
+          APP_BUILD_NUMBER=$(echo "$FULL_VER" | cut -d'+' -f2)
+          echo "PATCHING_VERSION=${APP_VERSION}+${APP_BUILD_NUMBER}"
           shorebird patch android \
             --release-version=latest \
             --track=stable \
             --allow-build-flag-diffs \
             -- \
             --tree-shake-icons \
+            --dart-define=APP_VERSION="$APP_VERSION" \
+            --dart-define=APP_BUILD_NUMBER="$APP_BUILD_NUMBER" \
             --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL"
 
       - name: Verify release APK signature
