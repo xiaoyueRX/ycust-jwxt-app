@@ -28,7 +28,8 @@ class _QueryScreenState extends State<QueryScreen> {
   List<ExamRecord> _exams = const [];
   String? _examErr;
 
-  bool _isTeacher = true;
+  int _matrixMode = 0; // 0 教师, 1 班级, 2 课程
+  bool _matrixSearched = false;
   final _searchCtrl = TextEditingController();
   bool _loadingMatrix = false;
   List<MatrixScheduleItem> _matrixItems = const [];
@@ -116,21 +117,32 @@ class _QueryScreenState extends State<QueryScreen> {
   Future<void> _queryMatrix() async {
     final q = _searchCtrl.text.trim();
     if (q.isEmpty) {
-      setState(() => _matrixErr = '请输入教师姓名或班级关键词');
+      final hint = switch (_matrixMode) {
+        1 => '请输入班级名称关键词',
+        2 => '请输入课程名称关键词',
+        _ => '请输入教师姓名关键词',
+      };
+      setState(() => _matrixErr = hint);
       return;
     }
     setState(() {
       _loadingMatrix = true;
       _matrixErr = null;
+      _matrixSearched = true;
     });
     try {
       await widget.state.ensureSession();
       final term = widget.state.term.isEmpty ? '2026-2027-1' : widget.state.term;
+      final modeStr = switch (_matrixMode) {
+        1 => 'class',
+        2 => 'course',
+        _ => 'teacher',
+      };
       final res = await widget.state.client.fetchTeacherOrClassSchedule(
         term: term,
         week: _roomWeek,
         query: q,
-        isTeacher: _isTeacher,
+        mode: modeStr,
       );
       if (mounted) setState(() => _matrixItems = res);
     } catch (e) {
@@ -348,20 +360,29 @@ class _QueryScreenState extends State<QueryScreen> {
             padding: const EdgeInsets.all(14),
             child: Column(
               children: [
-                Row(
-                  children: [
-                    ChoiceChip(
-                      label: const Text('查教师课表'),
-                      selected: _isTeacher,
-                      onSelected: (_) => setState(() => _isTeacher = true),
-                    ),
-                    const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: const Text('查班级课表'),
-                      selected: !_isTeacher,
-                      onSelected: (_) => setState(() => _isTeacher = false),
-                    ),
-                  ],
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('查教师课表'),
+                        selected: _matrixMode == 0,
+                        onSelected: (_) => setState(() => _matrixMode = 0),
+                      ),
+                      ChoiceChip(
+                        label: const Text('查班级课表'),
+                        selected: _matrixMode == 1,
+                        onSelected: (_) => setState(() => _matrixMode = 1),
+                      ),
+                      ChoiceChip(
+                        label: const Text('查课程课表'),
+                        selected: _matrixMode == 2,
+                        onSelected: (_) => setState(() => _matrixMode = 2),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -401,7 +422,7 @@ class _QueryScreenState extends State<QueryScreen> {
                 TextField(
                   controller: _searchCtrl,
                   decoration: InputDecoration(
-                    labelText: _isTeacher ? '教师姓名关键词' : '班级名称关键词',
+                    labelText: _matrixMode == 0 ? '教师姓名关键词' : (_matrixMode == 1 ? '班级名称关键词' : '课程名称关键词'),
                     border: const OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -425,6 +446,11 @@ class _QueryScreenState extends State<QueryScreen> {
             child: Text(_matrixErr!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ),
         const SizedBox(height: 10),
+        if (_matrixSearched && !_loadingMatrix && _matrixErr == null && _matrixItems.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(child: Text('该周次下未查到相关课表，可换个周次或关键词试试')),
+          ),
         ..._matrixItems.map(
           (m) => Card(
             margin: const EdgeInsets.only(bottom: 8),
