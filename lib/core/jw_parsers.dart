@@ -29,7 +29,7 @@ class JwParsers {
     } else if (weekStr.contains('双')) {
       parity = 0;
     }
-    final core = weekStr.replaceAll(RegExp(r'\([^)]*\)'), '');
+    final core = weekStr.replaceAll(RegExp(r'\[[^\]]*\]'), '').replaceAll(RegExp(r'\([^)]*\)'), '').replaceAll('周', '');
     final weeks = <int>{};
     for (final rawPart in core.split(',')) {
       final part = rawPart.trim();
