@@ -18,6 +18,23 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.ycust.jwxt/widget")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "getAppVersion" -> {
+                        try {
+                            val pInfo = packageManager.getPackageInfo(packageName, 0)
+                            val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                pInfo.longVersionCode
+                            } else {
+                                @Suppress("DEPRECATION")
+                                pInfo.versionCode.toLong()
+                            }
+                            result.success(mapOf(
+                                "version" to (pInfo.versionName ?: ""),
+                                "buildNumber" to code.toInt()
+                            ))
+                        } catch (e: Exception) {
+                            result.error("VERSION_ERROR", e.message, null)
+                        }
+                    }
                     "refresh" -> {
                         val intent = Intent(this, TodayScheduleWidgetProvider::class.java).apply {
                             action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
