@@ -46,6 +46,14 @@ class ToolsScreen extends StatelessWidget {
             subtitle: '核对尚缺学分与未通过课程，提前规划重修与毕业进度',
             onTap: () => _open(context, _MissingCreditsPage(state: state)),
           ),
+          _toolCard(
+            context,
+            icon: Icons.track_changes_outlined,
+            color: const Color(0xFF4F46E5),
+            title: '培养方案与毕业进度',
+            subtitle: '对照培养方案核对必修、限选、选修学分完成度',
+            onTap: () => _open(context, _TrainingPlanPage(state: state)),
+          ),
           const SizedBox(height: 8),
           Card(
             clipBehavior: Clip.antiAlias,
@@ -602,6 +610,247 @@ class _GenericTablePageState extends State<_GenericTablePage> {
                         );
                       },
                     ),
+    );
+  }
+}
+
+class _TrainingPlanPage extends StatefulWidget {
+  final AppState state;
+  const _TrainingPlanPage({required this.state});
+
+  @override
+  State<_TrainingPlanPage> createState() => _TrainingPlanPageState();
+}
+
+class _TrainingPlanPageState extends State<_TrainingPlanPage> {
+  bool _loading = true;
+  String? _err;
+  List<TrainingPlanItem> _plan = const [];
+  Set<String> _passedNames = const {};
+  String _selectedType = '全部';
+  int _statusFilter = 0; // 0 未修/未通过, 1 已通过, 2 全部
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
+    try {
+      await widget.state.ensureSession();
+      final plan = await widget.state.client.fetchTrainingPlan();
+      var grades = widget.state.grades;
+      if (grades.isEmpty) {
+        grades = await widget.state.client.fetchGrades();
+      }
+      final passed = <String>{};
+      for (final g in grades) {
+        if (g.gpa > 0) passed.add(g.name.trim());
+      }
+      if (mounted) {
+        setState(() {
+          _plan = plan;
+          _passedNames = passed;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _err = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final moduleOrder = <String>['必修', '限选', '选修'];
+    final allTypes = <String>[
+      ...moduleOrder.where((t) => _plan.any((p) => p.type == t)),
+      ..._plan
+          .map((p) => p.type)
+          .where((t) => !moduleOrder.contains(t))
+          .toSet(),
+    ];
+
+    final totalCredits = _plan.fold<double>(0, (sum, p) => sum + p.credit);
+    final earnedCredits = _plan
+        .where((p) => _passedNames.contains(p.name.trim()))
+        .fold<double>(0, (sum, p) => sum + p.credit);
+    final passedCount = _plan.where((p) => _passedNames.contains(p.name.trim())).length;
+
+    final filtered = _plan.where((p) {
+      if (_selectedType != '全部' && p.type != _selectedType) return false;
+      final isPassed = _passedNames.contains(p.name.trim());
+      if (_statusFilter == 0 && isPassed) return false;
+      if (_statusFilter == 1 && !isPassed) return false;
+      return true;
+    }).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('培养方案与毕业进度'),
+        actions: [
+          IconButton(
+            tooltip: '刷新',
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _err != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(_err!, textAlign: TextAlign.center),
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  children: [
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('总体完成度', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                                Text(
+                                  '已通过 $passedCount / ${_plan.length} 门',
+                                  style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: LinearProgressIndicator(
+                                value: totalCredits > 0 ? (earnedCredits / totalCredits).clamp(0.0, 1.0) : 0,
+                                minHeight: 8,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '已修 ${earnedCredits.toStringAsFixed(1)} / ${totalCredits.toStringAsFixed(1)} 学分 · 还差 ${(totalCredits - earnedCredits).clamp(0, 9999).toStringAsFixed(1)} 学分',
+                              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ...allTypes.map((tp) {
+                      final items = _plan.where((p) => p.type == tp).toList();
+                      final modTotal = items.fold<double>(0, (s, p) => s + p.credit);
+                      final modEarned = items
+                          .where((p) => _passedNames.contains(p.name.trim()))
+                          .fold<double>(0, (s, p) => s + p.credit);
+                      final gap = (modTotal - modEarned).clamp(0.0, 9999.0);
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('$tp（${items.length} 门）', style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  Text(
+                                    '已得 ${modEarned.toStringAsFixed(1)} / ${modTotal.toStringAsFixed(1)} · 缺 ${gap.toStringAsFixed(1)}',
+                                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: modTotal > 0 ? (modEarned / modTotal).clamp(0.0, 1.0) : 0,
+                                  minHeight: 6,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final entry in const [(0, '未修/未通过'), (1, '已通过'), (2, '全部')])
+                          ChoiceChip(
+                            label: Text(entry.$2),
+                            selected: _statusFilter == entry.$1,
+                            onSelected: (_) => setState(() => _statusFilter = entry.$1),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: ['全部', ...allTypes].map((tp) {
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: FilterChip(
+                              label: Text(tp),
+                              selected: _selectedType == tp,
+                              onSelected: (_) => setState(() => _selectedType = tp),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (filtered.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Center(child: Text('当前筛选下没有课程')),
+                      )
+                    else
+                      ...filtered.map((p) {
+                        final ok = _passedNames.contains(p.name.trim());
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          child: ListTile(
+                            dense: true,
+                            title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                            subtitle: Text('${p.type} · ${p.credit.toStringAsFixed(1)} 学分 · ${p.code}'),
+                            trailing: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: ok
+                                    ? const Color(0xFF059669).withValues(alpha: 0.14)
+                                    : cs.errorContainer.withValues(alpha: 0.7),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                ok ? '已通过' : '未修',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: ok ? const Color(0xFF059669) : cs.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
     );
   }
 }
