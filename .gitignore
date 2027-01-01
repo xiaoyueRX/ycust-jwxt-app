@@ -11,3 +11,7 @@ macos/
 linux/
 windows/
 web/
+
+# Rust CLI build output
+cli/target/
+cli/scripts/__pycache__/

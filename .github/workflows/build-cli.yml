@@ -1,0 +1,71 @@
+name: Build Rust CLI (ycust-jw)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cli/Cargo.toml'
+      - 'cli/Cargo.lock'
+      - 'cli/src/**'
+      - '.github/workflows/build-cli.yml'
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x86_64
+            bin: ycust-jw
+            asset: ycust-jw-linux-x86_64
+          - os: windows-latest
+            target: windows-x86_64
+            bin: ycust-jw.exe
+            asset: ycust-jw-windows-x86_64.exe
+          - os: macos-latest
+            target: macos-aarch64
+            bin: ycust-jw
+            asset: ycust-jw-macos-arm64
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cli
+
+      - name: Run unit tests
+        working-directory: cli
+        run: cargo test
+
+      - name: Build release binary
+        working-directory: cli
+        run: cargo build --release
+
+      - name: Stage binary
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "cli/target/release/${{ matrix.bin }}" "dist/${{ matrix.asset }}"
+          ls -lh "dist/${{ matrix.asset }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+
+      - name: Attach to GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ matrix.asset }}

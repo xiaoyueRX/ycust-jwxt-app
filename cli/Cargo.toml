@@ -1,0 +1,28 @@
+[package]
+name = "ycust-jw"
+version = "0.3.2"
+edition = "2021"
+description = "银科教务 CLI — 银川科技学院强智教务系统零依赖 Rust 命令行客户端"
+license = "MIT"
+
+[[bin]]
+name = "ycust-jw"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["clock"] }
+clap = { version = "4", features = ["derive", "env"] }
+dirs = "5"
+encoding_rs = "0.8"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "cookies", "json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
