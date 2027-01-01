@@ -41,3 +41,11 @@ flutter build apk --release --split-per-abi
 ## License
 
 [MIT](./LICENSE)
+
+## Monorepo 结构（GUI App + CLI / Agent Skill）
+本仓库现已合并原 `ycust-jwxt`（已归档），同时维护安卓 GUI 客户端与命令行 CLI 工具：
+- 根目录（`lib/`、`android_overrides/`）：Flutter Android 客户端（「银科教务」，支持 Shorebird 热更新与独立 R2 冷更新兜底）
+- `cli/`：命令行 CLI 与 Agent Skill（`scripts/jw.py`、`SKILL.md`、`references/api.md`），与 App 保持功能同步：
+  - 精确错峰作息（`A1–A6` 3–4 节 `10:00–11:40`；`A7–A9`/`G1–G2` `10:10–11:50`；下午/晚上 `14:00–15:35`、`15:55–17:30`、`19:00–20:35`）
+  - 空教室查询支持 `--building A8|G1|G2` 与 `--period all|am|pm`（全天无人 / 上午全空 / 下午全空）
+  - 课表 / `.ics` 导出 / 成绩 GPA / 出分监控 / 考试 / 蹭课（教师与班级课表）/ 一键评教 / 六通道抢课 / 未获学分 / 培养方案 / 长尾服务全覆盖
