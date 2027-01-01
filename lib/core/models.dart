@@ -149,3 +149,17 @@ class MissingCreditItem {
     required this.status,
   });
 }
+
+class TrainingPlanItem {
+  final String code;
+  final String name;
+  final String type;
+  final double credit;
+
+  const TrainingPlanItem({
+    required this.code,
+    required this.name,
+    required this.type,
+    required this.credit,
+  });
+}
