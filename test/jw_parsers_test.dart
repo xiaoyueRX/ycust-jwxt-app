@@ -102,5 +102,28 @@ void main() {
       expect(ics, contains('DTSTART;TZID=Asia/Shanghai:20260901T101000'));
       expect(ics, contains('DTEND;TZID=Asia/Shanghai:20260901T115000'));
     });
+
+    test('parseEmptyRooms supports all-day, morning, afternoon & G1/G2', () {
+      String makeRow(String room, Set<int> busyDay0Periods) {
+        final tds = <String>['<td>$room</td>'];
+        for (var d = 0; d < 7; d++) {
+          for (var p = 0; p < 5; p++) {
+            final busy = d == 0 && busyDay0Periods.contains(p);
+            tds.add(busy ? '<td>高数</td>' : '<td>&nbsp;</td>');
+          }
+        }
+        return '<tr>${tds.join()}</tr>';
+      }
+
+      final html = '<table>'
+          '${makeRow('G1-201', {})}'
+          '${makeRow('G2-305', {2})}'
+          '${makeRow('A8-505', {0})}'
+          '</table>';
+
+      expect(JwParsers.parseEmptyRooms(html, dayIndex: 0, periodIndex: -1), ['G1-201']);
+      expect(JwParsers.parseEmptyRooms(html, dayIndex: 0, periodIndex: -2, buildingFilter: 'G'), ['G1-201', 'G2-305']);
+      expect(JwParsers.parseEmptyRooms(html, dayIndex: 0, periodIndex: -3), ['G1-201', 'A8-505']);
+    });
   });
 }

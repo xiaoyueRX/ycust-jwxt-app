@@ -9,6 +9,7 @@ import '../../core/jw_parsers.dart';
 import '../../core/models.dart';
 import '../app_state.dart';
 import '../theme.dart';
+import 'appearance_screen.dart';
 
 class TimetableScreen extends StatefulWidget {
   final AppState state;
@@ -90,37 +91,77 @@ class _TimetableScreenState extends State<TimetableScreen> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              slot.name,
-              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 14),
-            _detailRow(Icons.meeting_room_outlined, '上课地点', slot.room.isEmpty ? '未安排' : slot.room),
-            _detailRow(
-              Icons.schedule_outlined,
-              '上课时间',
-              '${_dayNames[slot.dayIndex]} 第${pt.label}节  ${pt.start}–${pt.end}'
-                  '${pt.tag.isNotEmpty ? '（${pt.tag}）' : ''}',
-            ),
-            _detailRow(Icons.timer_outlined, '小节拆分', pt.detail),
-            _detailRow(Icons.person_outline, '授课教师', slot.teacher.isEmpty ? '未知' : slot.teacher),
-            _detailRow(Icons.date_range_outlined, '上课周次', slot.weekText.isEmpty ? '全学期' : slot.weekText),
-            if (slot.meta.isNotEmpty) _detailRow(Icons.info_outline, '备注', slot.meta),
-          ],
-        ),
-      ),
+      builder: (ctx) {
+        final currentOverride = widget.state.appearance.courseColors[slot.name];
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                slot.name,
+                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 14),
+              _detailRow(Icons.meeting_room_outlined, '上课地点', slot.room.isEmpty ? '未安排' : slot.room),
+              _detailRow(
+                Icons.schedule_outlined,
+                '上课时间',
+                '${_dayNames[slot.dayIndex]} 第${pt.label}节  ${pt.start}–${pt.end}'
+                    '${pt.tag.isNotEmpty ? '（${pt.tag}）' : ''}',
+              ),
+              _detailRow(Icons.timer_outlined, '小节拆分', pt.detail),
+              _detailRow(Icons.person_outline, '授课教师', slot.teacher.isEmpty ? '未知' : slot.teacher),
+              _detailRow(Icons.date_range_outlined, '上课周次', slot.weekText.isEmpty ? '全学期' : slot.weekText),
+              if (slot.meta.isNotEmpty) _detailRow(Icons.info_outline, '备注', slot.meta),
+              const SizedBox(height: 14),
+              const Text('自定义本课程卡片颜色', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ActionChip(
+                    label: const Text('自动', style: TextStyle(fontSize: 12)),
+                    onPressed: () {
+                      widget.state.setCourseColor(slot.name, null);
+                      Navigator.pop(ctx);
+                    },
+                  ),
+                  ...AppTheme.customCourseSwatches.map((val) {
+                    final sel = currentOverride == val;
+                    return GestureDetector(
+                      onTap: () {
+                        widget.state.setCourseColor(slot.name, val);
+                        Navigator.pop(ctx);
+                      },
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: Color(val),
+                          shape: BoxShape.circle,
+                          border: sel
+                              ? Border.all(color: Theme.of(ctx).colorScheme.onSurface, width: 2.5)
+                              : null,
+                        ),
+                        child: sel ? const Icon(Icons.check, color: Colors.white, size: 16) : null,
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
   Widget _detailRow(IconData icon, String k, String v) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -139,146 +180,184 @@ class _TimetableScreenState extends State<TimetableScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final cfg = widget.state.appearance;
+    final hasBg = cfg.bgImagePath != null && File(cfg.bgImagePath!).existsSync();
     final weekSlots = _slotsForWeek(_selectedWeek);
     final nextClass = _findNextTodayClass();
     final daysCount = _showWeekend ? 7 : 5;
     final today = DateTime.now();
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            // 顶部单行控制栏
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 8, 6),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: _selectedWeek > 1 ? () => setState(() => _selectedWeek--) : null,
-                  ),
-                  GestureDetector(
-                    onTap: () => _pickWeekOrTerm(),
-                    child: Row(
-                      children: [
-                        Text(
-                          '第 $_selectedWeek 周',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                        ),
-                        const Icon(Icons.arrow_drop_down, size: 20),
-                      ],
-                    ),
-                  ),
-                  if (_selectedWeek != widget.state.currentWeek)
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(0, 30),
-                      ),
-                      onPressed: () => setState(() => _selectedWeek = widget.state.currentWeek),
-                      child: const Text('本周'),
-                    ),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_right),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: _selectedWeek < 20 ? () => setState(() => _selectedWeek++) : null,
-                  ),
-                  const Spacer(),
-                  FilterChip(
-                    label: Text(_dayView ? '周视图' : '日视图', style: const TextStyle(fontSize: 12)),
-                    selected: _dayView,
-                    showCheckmark: false,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (v) => setState(() => _dayView = v),
-                  ),
-                  const SizedBox(width: 4),
-                  if (!_dayView)
-                    FilterChip(
-                      label: Text(_showWeekend ? '7天' : '5天', style: const TextStyle(fontSize: 12)),
-                      selected: _showWeekend,
-                      showCheckmark: false,
-                      visualDensity: VisualDensity.compact,
-                      onSelected: (v) => setState(() => _showWeekend = v),
-                    ),
-                  IconButton(
-                    tooltip: '导出 .ics 日历',
-                    icon: const Icon(Icons.event_available_outlined, size: 21),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: _exportIcs,
-                  ),
-                  IconButton(
-                    tooltip: '刷新课表',
-                    icon: widget.state.busy
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.refresh, size: 21),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: widget.state.busy ? null : () => widget.state.refreshAll(),
-                  ),
-                ],
-              ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (hasBg) Image.file(File(cfg.bgImagePath!), fit: BoxFit.cover),
+          if (hasBg)
+            Container(
+              color: (brightness == Brightness.dark ? Colors.black : Colors.white)
+                  .withValues(alpha: cfg.bgDimOpacity),
             ),
-
-            // 下一节课横幅
-            if (nextClass != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => _showCourseDetail(nextClass),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: cs.primaryContainer.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+          SafeArea(
+            child: Column(
+              children: [
+                // 顶部紧凑控制栏（永不溢出）
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.chevron_left, size: 22),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        onPressed: _selectedWeek > 1 ? () => setState(() => _selectedWeek--) : null,
+                      ),
+                      GestureDetector(
+                        onTap: _pickWeekOrTerm,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '第$_selectedWeek周',
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                            ),
+                            const Icon(Icons.arrow_drop_down, size: 18),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          BellSchedule.forSlot(nextClass.periodIndex, nextClass.room).start,
-                          style: TextStyle(fontWeight: FontWeight.w700, color: cs.primary),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            nextClass.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_right, size: 22),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        onPressed: _selectedWeek < 20 ? () => setState(() => _selectedWeek++) : null,
+                      ),
+                      if (_selectedWeek != widget.state.currentWeek)
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            minimumSize: const Size(0, 28),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
+                          onPressed: () => setState(() => _selectedWeek = widget.state.currentWeek),
+                          child: const Text('本周', style: TextStyle(fontSize: 12)),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          nextClass.room,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: cs.primary,
-                            fontSize: 13,
-                          ),
+                      const Spacer(),
+                      FilterChip(
+                        label: Text(_dayView ? '周' : '日', style: const TextStyle(fontSize: 12)),
+                        selected: _dayView,
+                        showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        onSelected: (v) => setState(() => _dayView = v),
+                      ),
+                      const SizedBox(width: 4),
+                      if (!_dayView)
+                        FilterChip(
+                          label: Text(_showWeekend ? '7天' : '5天', style: const TextStyle(fontSize: 12)),
+                          selected: _showWeekend,
+                          showCheckmark: false,
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          onSelected: (v) => setState(() => _showWeekend = v),
                         ),
-                      ],
-                    ),
+                      PopupMenuButton<String>(
+                        icon: widget.state.busy
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.more_vert, size: 21),
+                        onSelected: (v) {
+                          switch (v) {
+                            case 'refresh':
+                              widget.state.refreshAll();
+                            case 'ics':
+                              _exportIcs();
+                            case 'appearance':
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => AppearanceScreen(state: widget.state),
+                                ),
+                              );
+                            case 'widget':
+                              widget.state.syncHomeWidget();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('已刷新桌面课表小组件')),
+                              );
+                          }
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'refresh', child: Text('刷新课表与成绩')),
+                          PopupMenuItem(value: 'appearance', child: Text('自定义背景/颜色/透明度')),
+                          PopupMenuItem(value: 'ics', child: Text('导出 .ics 日历文件')),
+                          PopupMenuItem(value: 'widget', child: Text('刷新桌面小组件')),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-              ),
 
-            Expanded(
-              child: _dayView
-                  ? _buildDayView(weekSlots)
-                  : _buildWeekGrid(weekSlots, daysCount, today),
+                // 下一节课横幅
+                if (nextClass != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _showCourseDetail(nextClass),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: cs.primaryContainer.withValues(alpha: cfg.cardOpacity * 0.7),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              BellSchedule.forSlot(nextClass.periodIndex, nextClass.room).start,
+                              style: TextStyle(fontWeight: FontWeight.w700, color: cs.primary),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                nextClass.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              nextClass.room,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: cs.primary,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                Expanded(
+                  child: _dayView
+                      ? _buildDayView(weekSlots)
+                      : _buildWeekGrid(weekSlots, daysCount, today),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -291,13 +370,12 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
     return Column(
       children: [
-        // 星期 + 真实日期头
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 2, 6, 6),
           child: Row(
             children: [
               SizedBox(
-                width: 40,
+                width: 36,
                 child: Text(
                   monthLabel,
                   textAlign: TextAlign.center,
@@ -362,28 +440,27 @@ class _TimetableScreenState extends State<TimetableScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // 左侧节次时间轴
                           SizedBox(
-                            width: 40,
+                            width: 36,
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
                                   '${p * 2 + 1}',
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                                 ),
                                 Text(
                                   BellSchedule.axisLabels[p],
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    fontSize: 9.5,
+                                    fontSize: 9,
                                     height: 1.15,
                                     color: cs.onSurfaceVariant,
                                   ),
                                 ),
                                 Text(
                                   '${p * 2 + 2}',
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                                 ),
                               ],
                             ),
@@ -391,7 +468,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                           for (var d = 0; d < daysCount; d++)
                             Expanded(
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                                padding: const EdgeInsets.symmetric(horizontal: 2),
                                 child: _buildCell(weekSlots, d, p, brightness),
                               ),
                             ),
@@ -415,19 +492,20 @@ class _TimetableScreenState extends State<TimetableScreen> {
       return const SizedBox(height: 112);
     }
     final slot = matches.first;
-    final spec = AppTheme.colorForCourse(slot.name, brightness);
+    final cfg = widget.state.appearance;
+    final spec = AppTheme.colorForCourse(slot.name, brightness, cfg);
     final pt = BellSchedule.forSlot(periodIndex, slot.room);
 
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(cfg.cardRadius),
       onTap: () => _showCourseDetail(slot),
       child: Container(
         constraints: const BoxConstraints(minHeight: 112),
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(5.5),
         decoration: BoxDecoration(
-          color: spec.bg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: spec.border),
+          color: spec.bg.withValues(alpha: cfg.cardOpacity),
+          borderRadius: BorderRadius.circular(cfg.cardRadius),
+          border: Border.all(color: spec.border.withValues(alpha: cfg.cardOpacity)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -436,29 +514,36 @@ class _TimetableScreenState extends State<TimetableScreen> {
             Text(
               slot.name,
               style: TextStyle(
-                fontSize: 11.5,
-                height: 1.25,
+                fontSize: cfg.courseFontSize,
+                height: 1.22,
                 fontWeight: FontWeight.w700,
                 color: spec.title,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (slot.room.isNotEmpty)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     decoration: BoxDecoration(
-                      color: spec.pillBg,
-                      borderRadius: BorderRadius.circular(6),
+                      color: spec.pillBg.withValues(alpha: cfg.cardOpacity),
+                      borderRadius: BorderRadius.circular(5),
                     ),
-                    child: Text(
-                      slot.room,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        color: spec.pillText,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        slot.room,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: spec.pillText,
+                        ),
                       ),
                     ),
                   ),
@@ -482,7 +567,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 9.8,
                         color: spec.title.withValues(alpha: 0.78),
                       ),
                     ),
@@ -498,6 +583,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
   Widget _buildDayView(List<CourseSlot> weekSlots) {
     final daySlots = weekSlots.where((s) => s.dayIndex == _selectedDayIndex).toList()
       ..sort((a, b) => a.periodIndex.compareTo(b.periodIndex));
+    final cfg = widget.state.appearance;
 
     return Column(
       children: [
@@ -528,16 +614,20 @@ class _TimetableScreenState extends State<TimetableScreen> {
                   itemBuilder: (_, idx) {
                     final slot = daySlots[idx];
                     final pt = BellSchedule.forSlot(slot.periodIndex, slot.room);
-                    final spec = AppTheme.colorForCourse(slot.name, Theme.of(context).brightness);
+                    final spec = AppTheme.colorForCourse(
+                      slot.name,
+                      Theme.of(context).brightness,
+                      cfg,
+                    );
                     return InkWell(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(cfg.cardRadius + 4),
                       onTap: () => _showCourseDetail(slot),
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: spec.bg,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: spec.border),
+                          color: spec.bg.withValues(alpha: cfg.cardOpacity),
+                          borderRadius: BorderRadius.circular(cfg.cardRadius + 4),
+                          border: Border.all(color: spec.border.withValues(alpha: cfg.cardOpacity)),
                         ),
                         child: Row(
                           children: [
@@ -592,7 +682,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                           decoration: BoxDecoration(
-                                            color: spec.pillBg,
+                                            color: spec.pillBg.withValues(alpha: cfg.cardOpacity),
                                             borderRadius: BorderRadius.circular(8),
                                           ),
                                           child: Text(

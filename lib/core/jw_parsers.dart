@@ -248,17 +248,24 @@ class JwParsers {
   }
 
   /// 解析全校教室课表矩阵，返回空闲教室列表
+  /// periodIndex: 0..4 单大节；-1 全天无人(1-10节)；-2 上午全空(1-4节)；-3 下午全空(5-8节)
   static List<String> parseEmptyRooms(
     String html, {
     required int dayIndex, // 0..6
-    required int periodIndex, // 0..4
+    required int periodIndex, // 0..4, -1 all day, -2 morning, -3 afternoon
     String buildingFilter = '',
   }) {
     final free = <String>[];
     final trRe = RegExp(r'<tr[^>]*>([\s\S]*?)</tr>', caseSensitive: false);
     final tdRe = RegExp(r'<t[dh][^>]*>([\s\S]*?)</t[dh]>', caseSensitive: false);
     final bUpper = buildingFilter.trim().toUpperCase();
-    final targetCol = 1 + dayIndex * 5 + periodIndex;
+
+    final periodsToCheck = switch (periodIndex) {
+      -1 => const [0, 1, 2, 3, 4],
+      -2 => const [0, 1],
+      -3 => const [2, 3],
+      _ => [periodIndex],
+    };
 
     for (final tr in trRe.allMatches(html)) {
       final tds = tdRe.allMatches(tr.group(1)!).toList();
@@ -266,7 +273,10 @@ class JwParsers {
       final room = cleanCell(tds[0].group(1)!);
       if (room.isEmpty || room.contains('教室')) continue;
       if (bUpper.isNotEmpty && !room.toUpperCase().contains(bUpper)) continue;
-      if (cleanCell(tds[targetCol].group(1)!).isEmpty) {
+      final allFree = periodsToCheck.every(
+        (p) => cleanCell(tds[1 + dayIndex * 5 + p].group(1)!).isEmpty,
+      );
+      if (allFree) {
         free.add(room);
       }
     }

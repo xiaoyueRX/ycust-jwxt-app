@@ -14,23 +14,20 @@ class QueryScreen extends StatefulWidget {
 }
 
 class _QueryScreenState extends State<QueryScreen> {
-  int _tab = 0; // 0 空教室, 1 考试, 2 教师/班级课表, 3 作息/校历
+  int _tab = 0; // 0 空教室, 1 考试, 2 蹭课, 3 作息
 
-  // 空教室状态
   int _roomWeek = 1;
   int _roomDay = DateTime.now().weekday - 1;
-  int _roomPeriod = 0;
+  int _roomPeriod = 0; // 0..4, -1 全天无人, -2 上午全空, -3 下午全空
   String _building = '';
   bool _loadingRooms = false;
   List<String> _freeRooms = const [];
   String? _roomErr;
 
-  // 考试状态
   bool _loadingExams = false;
   List<ExamRecord> _exams = const [];
   String? _examErr;
 
-  // 教师/班级课表状态
   bool _isTeacher = true;
   final _searchCtrl = TextEditingController();
   bool _loadingMatrix = false;
@@ -38,7 +35,33 @@ class _QueryScreenState extends State<QueryScreen> {
   String? _matrixErr;
 
   static const _days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-  static const _buildings = ['', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'J1', 'J2'];
+  static const _buildings = [
+    '',
+    'A1',
+    'A2',
+    'A3',
+    'A4',
+    'A5',
+    'A6',
+    'A7',
+    'A8',
+    'A9',
+    'J1',
+    'J2',
+    'G1',
+    'G2',
+  ];
+
+  static const List<({int value, String label})> _periodOptions = [
+    (value: -1, label: '全天无人 (1-10节)'),
+    (value: -2, label: '上午全空 (1-4节)'),
+    (value: -3, label: '下午全空 (5-8节)'),
+    (value: 0, label: '第 1-2 节'),
+    (value: 1, label: '第 3-4 节'),
+    (value: 2, label: '第 5-6 节'),
+    (value: 3, label: '第 7-8 节'),
+    (value: 4, label: '第 9-10 节'),
+  ];
 
   @override
   void initState() {
@@ -129,18 +152,22 @@ class _QueryScreenState extends State<QueryScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, label: Text('空教室')),
-                ButtonSegment(value: 1, label: Text('考试')),
-                ButtonSegment(value: 2, label: Text('蹭课')),
-                ButtonSegment(value: 3, label: Text('作息')),
-              ],
-              selected: {_tab},
-              onSelectionChanged: (s) {
-                setState(() => _tab = s.first);
-                if (s.first == 1 && _exams.isEmpty) _queryExams();
-              },
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<int>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 0, label: Text('空教室', maxLines: 1)),
+                  ButtonSegment(value: 1, label: Text('考试', maxLines: 1)),
+                  ButtonSegment(value: 2, label: Text('蹭课', maxLines: 1)),
+                  ButtonSegment(value: 3, label: Text('作息', maxLines: 1)),
+                ],
+                selected: {_tab},
+                onSelectionChanged: (s) {
+                  setState(() => _tab = s.first);
+                  if (s.first == 1 && _exams.isEmpty) _queryExams();
+                },
+              ),
             ),
           ),
           Expanded(
@@ -197,26 +224,32 @@ class _QueryScreenState extends State<QueryScreen> {
                 Row(
                   children: [
                     Expanded(
+                      flex: 3,
                       child: DropdownButtonFormField<int>(
                         initialValue: _roomPeriod,
-                        decoration: const InputDecoration(labelText: '节次', isDense: true),
-                        items: List.generate(
-                          5,
-                          (i) => DropdownMenuItem(
-                            value: i,
-                            child: Text('第 ${BellSchedule.periodLabels[i]} 节'),
-                          ),
-                        ),
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: '时段 / 节次', isDense: true),
+                        items: _periodOptions
+                            .map((o) => DropdownMenuItem(
+                                  value: o.value,
+                                  child: Text(o.label, overflow: TextOverflow.ellipsis),
+                                ))
+                            .toList(),
                         onChanged: (v) => setState(() => _roomPeriod = v ?? 0),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
+                      flex: 2,
                       child: DropdownButtonFormField<String>(
                         initialValue: _building,
+                        isExpanded: true,
                         decoration: const InputDecoration(labelText: '教学楼', isDense: true),
                         items: _buildings
-                            .map((b) => DropdownMenuItem(value: b, child: Text(b.isEmpty ? '全部教学楼' : '$b 楼')))
+                            .map((b) => DropdownMenuItem(
+                                  value: b,
+                                  child: Text(b.isEmpty ? '全部教学楼' : '$b 楼'),
+                                ))
                             .toList(),
                         onChanged: (v) => setState(() => _building = v ?? ''),
                       ),
@@ -244,7 +277,10 @@ class _QueryScreenState extends State<QueryScreen> {
         if (_freeRooms.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
-            child: Text('共找到 ${_freeRooms.length} 间空闲教室', style: const TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(
+              '共找到 ${_freeRooms.length} 间${_roomPeriod == -1 ? "全天无人" : "空闲"}教室',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
           Wrap(
             spacing: 8,

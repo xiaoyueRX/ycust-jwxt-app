@@ -462,38 +462,61 @@ class JwClient {
   Future<Map<String, String>> fetchStudentInfo({bool maskSensitive = true}) async {
     final html = await _requestText('/grxx/xsxx');
     final info = <String, String>{};
+    final trRe = RegExp(r'<tr[^>]*>([\s\S]*?)</tr>', caseSensitive: false);
     final tdRe = RegExp(r'<t[dh][^>]*>([\s\S]*?)</t[dh]>', caseSensitive: false);
-    final cells = tdRe.allMatches(html).map((m) => JwParsers.cleanCell(m.group(1)!)).toList();
-    const keys = [
-      '姓名',
-      '学号',
-      '院系',
-      '专业',
-      '班级',
-      '性别',
-      '入学年份',
-      '学制',
-      '身份证号',
-      '联系电话',
-      '手机',
-    ];
-    for (var i = 0; i < cells.length - 1; i++) {
-      final k = cells[i].replaceAll(RegExp(r'[：:]'), '').trim();
-      final v = cells[i + 1].trim();
-      if (v.isEmpty || k == v) continue;
-      for (final want in keys) {
-        if (k == want || k.endsWith(want)) {
-          var display = v;
-          if (maskSensitive && (want.contains('身份证') || want.contains('电话') || want.contains('手机'))) {
-            if (display.length >= 7) {
-              display = '${display.substring(0, 3)}****${display.substring(display.length - 4)}';
-            }
+    const labelMap = {
+      '姓名': '姓名',
+      '学号': '学号',
+      '性别': '性别',
+      '院系': '院系',
+      '学院': '院系',
+      '专业': '专业',
+      '班级': '班级',
+      '所在年级': '年级',
+      '入学年份': '入学年份',
+      '学制': '学制',
+      '民族': '民族',
+      '身份证号': '身份证号',
+      '身份证件号': '身份证号',
+      '联系电话': '联系电话',
+      '手机号码': '联系电话',
+      '本人电话': '联系电话',
+    };
+    const skipVals = {'原专业', '原年级', '原院系', '原班级', '变动原因', '异动类别', '无'};
+
+    for (final tr in trRe.allMatches(html)) {
+      final cells = tdRe.allMatches(tr.group(1)!).map((m) => JwParsers.cleanCell(m.group(1)!)).toList();
+      for (var i = 0; i < cells.length; i++) {
+        final raw = cells[i];
+        // 支持 "院系：xxx" 单格内冒号写法
+        final colonIdx = raw.indexOf('：') >= 0 ? raw.indexOf('：') : raw.indexOf(':');
+        if (colonIdx > 0 && colonIdx < raw.length - 1) {
+          final k = raw.substring(0, colonIdx).trim();
+          final v = raw.substring(colonIdx + 1).trim();
+          final mapped = labelMap[k];
+          if (mapped != null && v.isNotEmpty && !skipVals.contains(v)) {
+            info.putIfAbsent(mapped, () => _maskIfNeeded(mapped, v, maskSensitive));
+            continue;
           }
-          info.putIfAbsent(want, () => display);
+        }
+        final k = raw.replaceAll(RegExp(r'[：:\s]'), '');
+        final mapped = labelMap[k];
+        if (mapped != null && i + 1 < cells.length) {
+          final v = cells[i + 1].trim();
+          if (v.isNotEmpty && v != k && !skipVals.contains(v) && !labelMap.containsKey(v.replaceAll(RegExp(r'[：:\s]'), ''))) {
+            info.putIfAbsent(mapped, () => _maskIfNeeded(mapped, v, maskSensitive));
+          }
         }
       }
     }
     return info;
+  }
+
+  String _maskIfNeeded(String key, String value, bool maskSensitive) {
+    if (maskSensitive && (key.contains('身份证') || key.contains('电话')) && value.length >= 7) {
+      return '${value.substring(0, 3)}****${value.substring(value.length - 4)}';
+    }
+    return value;
   }
 
   /// 通用长尾表格读取（实践选课、预选、辅修、实验课表、社会考试、教材、公告）

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../core/bell_schedule.dart';
 import '../core/jw_client.dart';
 import '../core/local_store.dart';
 import '../core/models.dart';
 
 class AppState extends ChangeNotifier {
+  static const _widgetChannel = MethodChannel('com.ycust.jwxt/widget');
+
   final JwClient client = JwClient();
   final LocalStore store = LocalStore();
 
@@ -19,9 +23,11 @@ class AppState extends ChangeNotifier {
   List<GradeRecord> grades = const [];
   List<GradeRecord> newlyFoundGrades = const [];
   ThemeMode themeMode = ThemeMode.system;
+  AppearanceConfig appearance = const AppearanceConfig();
 
   Future<void> init() async {
     themeMode = await store.loadThemeMode();
+    appearance = await store.loadAppearance();
     final (savedUid, savedPwd) = await store.readCredentials();
     uid = savedUid;
 
@@ -32,11 +38,12 @@ class AppState extends ChangeNotifier {
     week1Monday = tt.week1Monday;
     grades = await store.loadGradesCache();
 
+    await syncHomeWidget();
+
     if (savedUid != null && savedUid.isNotEmpty && savedPwd != null && savedPwd.isNotEmpty) {
       loggedIn = true;
       initialized = true;
       notifyListeners();
-      // 后台静默续期并刷新，离线时仍可看缓存
       try {
         await client.login(savedUid, savedPwd);
         await refreshAll(silent: true);
@@ -92,6 +99,7 @@ class AppState extends ChangeNotifier {
         slots: slots,
         week1Monday: week1Monday,
       );
+      await syncHomeWidget();
 
       final freshGrades = await client.fetchGrades();
       grades = freshGrades;
@@ -118,6 +126,7 @@ class AppState extends ChangeNotifier {
         slots: slots,
         week1Monday: week1Monday,
       );
+      await syncHomeWidget();
     } finally {
       busy = false;
       notifyListeners();
@@ -142,10 +151,54 @@ class AppState extends ChangeNotifier {
     return w.clamp(1, 20);
   }
 
+  Future<void> syncHomeWidget() async {
+    const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    final now = DateTime.now();
+    final dayIdx = now.weekday - 1;
+    final week = currentWeek;
+    final todaySlots = slots
+        .where((s) => s.dayIndex == dayIdx && (s.weeks.isEmpty || s.weeks.contains(week)))
+        .toList()
+      ..sort((a, b) => a.periodIndex.compareTo(b.periodIndex));
+
+    final title = '银科教务 · 第$week周 ${days[dayIdx]}';
+    final subtitle = todaySlots.isEmpty ? '今日无课' : '今日共 ${todaySlots.length} 节大课';
+    final body = todaySlots.isEmpty
+        ? '今天没有排课，好好休息或去自习吧'
+        : todaySlots.map((s) {
+            final pt = BellSchedule.forSlot(s.periodIndex, s.room);
+            final room = s.room.isEmpty ? '' : ' @${s.room}';
+            return '${pt.start}  ${s.name}$room';
+          }).join('\n');
+
+    await store.saveWidgetData(title: title, subtitle: subtitle, body: body);
+    try {
+      await _widgetChannel.invokeMethod<void>('refresh');
+    } catch (_) {
+      // 非 Android 或测试环境忽略
+    }
+  }
+
   Future<void> setThemeMode(ThemeMode mode) async {
     themeMode = mode;
     await store.saveThemeMode(mode);
     notifyListeners();
+  }
+
+  Future<void> updateAppearance(AppearanceConfig next) async {
+    appearance = next;
+    await store.saveAppearance(next);
+    notifyListeners();
+  }
+
+  Future<void> setCourseColor(String courseName, int? colorValue) async {
+    final nextMap = Map<String, int>.from(appearance.courseColors);
+    if (colorValue == null) {
+      nextMap.remove(courseName);
+    } else {
+      nextMap[courseName] = colorValue;
+    }
+    await updateAppearance(appearance.copyWith(courseColors: nextMap));
   }
 
   Future<void> logout() async {
@@ -159,6 +212,7 @@ class AppState extends ChangeNotifier {
     week1Monday = null;
     grades = const [];
     newlyFoundGrades = const [];
+    appearance = const AppearanceConfig();
     notifyListeners();
   }
 }

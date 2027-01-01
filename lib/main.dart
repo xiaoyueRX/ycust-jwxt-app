@@ -40,11 +40,12 @@ class _YcustJwxtAppState extends State<YcustJwxtApp> {
 
   @override
   Widget build(BuildContext context) {
+    final seed = _state.appearance.seedColorValue;
     return MaterialApp(
       title: '银科教务',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.light(seed),
+      darkTheme: AppTheme.dark(seed),
       themeMode: _state.themeMode,
       home: !_state.initialized
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))

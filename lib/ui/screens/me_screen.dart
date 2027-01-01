@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import 'appearance_screen.dart';
 
 class MeScreen extends StatelessWidget {
   final AppState state;
@@ -38,9 +39,10 @@ class MeScreen extends StatelessWidget {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.palette_outlined),
-                  title: const Text('外观主题'),
+                  leading: const Icon(Icons.brightness_6_outlined),
+                  title: const Text('深浅模式'),
                   trailing: SegmentedButton<ThemeMode>(
+                    showSelectedIcon: false,
                     segments: const [
                       ButtonSegment(value: ThemeMode.system, label: Text('自动')),
                       ButtonSegment(value: ThemeMode.light, label: Text('浅色')),
@@ -49,6 +51,30 @@ class MeScreen extends StatelessWidget {
                     selected: {state.themeMode},
                     onSelectionChanged: (s) => state.setThemeMode(s.first),
                   ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.palette_outlined),
+                  title: const Text('个性化外观'),
+                  subtitle: const Text('自定义主题色、课表背景图、卡片透明度与圆角'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => AppearanceScreen(state: state)),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.widgets_outlined),
+                  title: const Text('刷新桌面课表卡片'),
+                  subtitle: const Text('在手机桌面长按添加「银科教务 · 今日课表」小组件'),
+                  onTap: () async {
+                    await state.syncHomeWidget();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('已同步今日课表到桌面小组件')),
+                      );
+                    }
+                  },
                 ),
                 const Divider(height: 1),
                 ListTile(

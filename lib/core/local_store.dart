@@ -6,6 +6,75 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
 
+class AppearanceConfig {
+  final int seedColorValue;
+  final double cardOpacity;
+  final double cardRadius;
+  final double courseFontSize;
+  final String paletteStyle; // morandi | vivid | mono
+  final String? bgImagePath;
+  final double bgDimOpacity;
+  final Map<String, int> courseColors;
+
+  const AppearanceConfig({
+    this.seedColorValue = 0xFF2563EB,
+    this.cardOpacity = 0.92,
+    this.cardRadius = 12.0,
+    this.courseFontSize = 11.5,
+    this.paletteStyle = 'morandi',
+    this.bgImagePath,
+    this.bgDimOpacity = 0.35,
+    this.courseColors = const {},
+  });
+
+  AppearanceConfig copyWith({
+    int? seedColorValue,
+    double? cardOpacity,
+    double? cardRadius,
+    double? courseFontSize,
+    String? paletteStyle,
+    String? bgImagePath,
+    bool clearBgImage = false,
+    double? bgDimOpacity,
+    Map<String, int>? courseColors,
+  }) =>
+      AppearanceConfig(
+        seedColorValue: seedColorValue ?? this.seedColorValue,
+        cardOpacity: cardOpacity ?? this.cardOpacity,
+        cardRadius: cardRadius ?? this.cardRadius,
+        courseFontSize: courseFontSize ?? this.courseFontSize,
+        paletteStyle: paletteStyle ?? this.paletteStyle,
+        bgImagePath: clearBgImage ? null : (bgImagePath ?? this.bgImagePath),
+        bgDimOpacity: bgDimOpacity ?? this.bgDimOpacity,
+        courseColors: courseColors ?? this.courseColors,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'seedColorValue': seedColorValue,
+        'cardOpacity': cardOpacity,
+        'cardRadius': cardRadius,
+        'courseFontSize': courseFontSize,
+        'paletteStyle': paletteStyle,
+        'bgImagePath': bgImagePath,
+        'bgDimOpacity': bgDimOpacity,
+        'courseColors': courseColors,
+      };
+
+  factory AppearanceConfig.fromJson(Map<String, dynamic> j) {
+    final rawMap = j['courseColors'] as Map<String, dynamic>? ?? const {};
+    return AppearanceConfig(
+      seedColorValue: (j['seedColorValue'] as num?)?.toInt() ?? 0xFF2563EB,
+      cardOpacity: (j['cardOpacity'] as num?)?.toDouble() ?? 0.92,
+      cardRadius: (j['cardRadius'] as num?)?.toDouble() ?? 12.0,
+      courseFontSize: (j['courseFontSize'] as num?)?.toDouble() ?? 11.5,
+      paletteStyle: j['paletteStyle'] as String? ?? 'morandi',
+      bgImagePath: j['bgImagePath'] as String?,
+      bgDimOpacity: (j['bgDimOpacity'] as num?)?.toDouble() ?? 0.35,
+      courseColors: rawMap.map((k, v) => MapEntry(k, (v as num).toInt())),
+    );
+  }
+}
+
 class LocalStore {
   static const _kUid = 'jw_uid';
   static const _kPwd = 'jw_pwd';
@@ -16,6 +85,12 @@ class LocalStore {
   static const _kGrades = 'jw_grades_json';
   static const _kGradeKeys = 'jw_grade_keys';
   static const _kThemeMode = 'jw_theme_mode';
+  static const _kAppearance = 'jw_appearance_json';
+
+  // Android 桌面小组件共享键（SharedPreferences 默认加 flutter. 前缀）
+  static const kWidgetTitle = 'widget_today_title';
+  static const kWidgetBody = 'widget_today_body';
+  static const kWidgetSubtitle = 'widget_today_subtitle';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage();
 
@@ -112,5 +187,32 @@ class LocalStore {
       return ThemeMode.system;
     }
     return ThemeMode.values[idx];
+  }
+
+  Future<void> saveAppearance(AppearanceConfig cfg) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kAppearance, jsonEncode(cfg.toJson()));
+  }
+
+  Future<AppearanceConfig> loadAppearance() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_kAppearance);
+    if (raw == null || raw.isEmpty) return const AppearanceConfig();
+    try {
+      return AppearanceConfig.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return const AppearanceConfig();
+    }
+  }
+
+  Future<void> saveWidgetData({
+    required String title,
+    required String subtitle,
+    required String body,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(kWidgetTitle, title);
+    await prefs.setString(kWidgetSubtitle, subtitle);
+    await prefs.setString(kWidgetBody, body);
   }
 }
