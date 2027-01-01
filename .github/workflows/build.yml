@@ -56,6 +56,7 @@ jobs:
           cp android_overrides/widget/widget_bg.xml android/app/src/main/res/drawable/widget_bg.xml
           cp android_overrides/widget/MainActivity.kt android/app/src/main/kotlin/com/ycust/jwxt/ycust_jwxt_app/MainActivity.kt
           cp android_overrides/widget/TodayScheduleWidgetProvider.kt android/app/src/main/kotlin/com/ycust/jwxt/ycust_jwxt_app/TodayScheduleWidgetProvider.kt
+          cp -rf android_overrides/res/* android/app/src/main/res/
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
             printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=release.jks\n' "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
@@ -84,13 +85,11 @@ jobs:
               --flutter-version=3.50.4 \
               -- \
               --tree-shake-icons \
-            --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL" \
               --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL"
           else
             flutter build apk --release \
               --target-platform android-arm64 \
               --tree-shake-icons \
-            --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL" \
               --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL"
           fi
           ls -lh build/app/outputs/flutter-apk/
