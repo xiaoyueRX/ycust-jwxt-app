@@ -170,7 +170,7 @@ class _QueryScreenState extends State<QueryScreen> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<int>(
-                        value: _roomWeek,
+                        initialValue: _roomWeek,
                         decoration: const InputDecoration(labelText: '周次', isDense: true),
                         items: List.generate(
                           20,
@@ -182,7 +182,7 @@ class _QueryScreenState extends State<QueryScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: DropdownButtonFormField<int>(
-                        value: _roomDay,
+                        initialValue: _roomDay,
                         decoration: const InputDecoration(labelText: '星期', isDense: true),
                         items: List.generate(
                           7,
@@ -198,7 +198,7 @@ class _QueryScreenState extends State<QueryScreen> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<int>(
-                        value: _roomPeriod,
+                        initialValue: _roomPeriod,
                         decoration: const InputDecoration(labelText: '节次', isDense: true),
                         items: List.generate(
                           5,
@@ -213,7 +213,7 @@ class _QueryScreenState extends State<QueryScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _building,
+                        initialValue: _building,
                         decoration: const InputDecoration(labelText: '教学楼', isDense: true),
                         items: _buildings
                             .map((b) => DropdownMenuItem(value: b, child: Text(b.isEmpty ? '全部教学楼' : '$b 楼')))
