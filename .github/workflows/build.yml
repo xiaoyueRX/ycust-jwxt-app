@@ -82,7 +82,6 @@ jobs:
               --artifact apk \
               --flutter-version=3.50.4 \
               -- \
-              --target-platform android-arm64 \
               --tree-shake-icons
           else
             flutter build apk --release \
@@ -99,7 +98,6 @@ jobs:
           shorebird patch android \
             --release-version=latest \
             -- \
-            --target-platform android-arm64 \
             --tree-shake-icons
 
       - name: Verify release APK signature
