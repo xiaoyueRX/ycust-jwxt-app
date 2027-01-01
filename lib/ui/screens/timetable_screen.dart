@@ -192,12 +192,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          if (hasBg) Image.file(File(cfg.bgImagePath!), fit: BoxFit.cover),
-          if (hasBg)
-            Container(
-              color: (brightness == Brightness.dark ? Colors.black : Colors.white)
-                  .withValues(alpha: cfg.bgDimOpacity),
-            ),
+          if (hasBg) TimetableBackgroundLayer(cfg: cfg, brightness: brightness),
           SafeArea(
             child: Column(
               children: [

@@ -14,6 +14,10 @@ class AppearanceConfig {
   final String paletteStyle; // morandi | vivid | mono
   final String? bgImagePath;
   final double bgDimOpacity;
+  final double bgScale;
+  final double bgOffsetX; // normalized fraction of viewport width (-1..1)
+  final double bgOffsetY; // normalized fraction of viewport height (-1..1)
+  final double bgBlur;
   final Map<String, int> courseColors;
 
   const AppearanceConfig({
@@ -24,6 +28,10 @@ class AppearanceConfig {
     this.paletteStyle = 'morandi',
     this.bgImagePath,
     this.bgDimOpacity = 0.35,
+    this.bgScale = 1.0,
+    this.bgOffsetX = 0.0,
+    this.bgOffsetY = 0.0,
+    this.bgBlur = 0.0,
     this.courseColors = const {},
   });
 
@@ -36,6 +44,10 @@ class AppearanceConfig {
     String? bgImagePath,
     bool clearBgImage = false,
     double? bgDimOpacity,
+    double? bgScale,
+    double? bgOffsetX,
+    double? bgOffsetY,
+    double? bgBlur,
     Map<String, int>? courseColors,
   }) =>
       AppearanceConfig(
@@ -46,6 +58,10 @@ class AppearanceConfig {
         paletteStyle: paletteStyle ?? this.paletteStyle,
         bgImagePath: clearBgImage ? null : (bgImagePath ?? this.bgImagePath),
         bgDimOpacity: bgDimOpacity ?? this.bgDimOpacity,
+        bgScale: clearBgImage ? 1.0 : (bgScale ?? this.bgScale),
+        bgOffsetX: clearBgImage ? 0.0 : (bgOffsetX ?? this.bgOffsetX),
+        bgOffsetY: clearBgImage ? 0.0 : (bgOffsetY ?? this.bgOffsetY),
+        bgBlur: clearBgImage ? 0.0 : (bgBlur ?? this.bgBlur),
         courseColors: courseColors ?? this.courseColors,
       );
 
@@ -57,6 +73,10 @@ class AppearanceConfig {
         'paletteStyle': paletteStyle,
         'bgImagePath': bgImagePath,
         'bgDimOpacity': bgDimOpacity,
+        'bgScale': bgScale,
+        'bgOffsetX': bgOffsetX,
+        'bgOffsetY': bgOffsetY,
+        'bgBlur': bgBlur,
         'courseColors': courseColors,
       };
 
@@ -70,6 +90,10 @@ class AppearanceConfig {
       paletteStyle: j['paletteStyle'] as String? ?? 'morandi',
       bgImagePath: j['bgImagePath'] as String?,
       bgDimOpacity: (j['bgDimOpacity'] as num?)?.toDouble() ?? 0.35,
+      bgScale: (j['bgScale'] as num?)?.toDouble() ?? 1.0,
+      bgOffsetX: (j['bgOffsetX'] as num?)?.toDouble() ?? 0.0,
+      bgOffsetY: (j['bgOffsetY'] as num?)?.toDouble() ?? 0.0,
+      bgBlur: (j['bgBlur'] as num?)?.toDouble() ?? 0.0,
       courseColors: rawMap.map((k, v) => MapEntry(k, (v as num).toInt())),
     );
   }

@@ -7,6 +7,49 @@ class MeScreen extends StatelessWidget {
   final AppState state;
   const MeScreen({super.key, required this.state});
 
+  String _themeLabel(ThemeMode m) => switch (m) {
+        ThemeMode.system => '跟随系统',
+        ThemeMode.light => '浅色模式',
+        ThemeMode.dark => '深色模式',
+      };
+
+  Future<void> _pickThemeMode(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('选择深浅模式', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            ),
+            for (final mode in const [ThemeMode.system, ThemeMode.light, ThemeMode.dark])
+              ListTile(
+                leading: Icon(
+                  switch (mode) {
+                    ThemeMode.system => Icons.brightness_auto_outlined,
+                    ThemeMode.light => Icons.light_mode_outlined,
+                    ThemeMode.dark => Icons.dark_mode_outlined,
+                  },
+                ),
+                title: Text(_themeLabel(mode)),
+                trailing: state.themeMode == mode
+                    ? Icon(Icons.check, color: Theme.of(ctx).colorScheme.primary)
+                    : null,
+                onTap: () {
+                  state.setThemeMode(mode);
+                  Navigator.pop(ctx);
+                },
+              ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -41,22 +84,15 @@ class MeScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.brightness_6_outlined),
                   title: const Text('深浅模式'),
-                  trailing: SegmentedButton<ThemeMode>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: ThemeMode.system, label: Text('自动')),
-                      ButtonSegment(value: ThemeMode.light, label: Text('浅色')),
-                      ButtonSegment(value: ThemeMode.dark, label: Text('深色')),
-                    ],
-                    selected: {state.themeMode},
-                    onSelectionChanged: (s) => state.setThemeMode(s.first),
-                  ),
+                  subtitle: Text(_themeLabel(state.themeMode)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _pickThemeMode(context),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.palette_outlined),
                   title: const Text('个性化外观'),
-                  subtitle: const Text('自定义主题色、课表背景图、卡片透明度与圆角'),
+                  subtitle: const Text('自定义主题色、课表背景位置/缩放、透明度与圆角'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => AppearanceScreen(state: state)),
