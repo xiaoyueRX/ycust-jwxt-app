@@ -4,6 +4,7 @@ import 'package:shorebird_code_push/shorebird_code_push.dart';
 import '../../core/app_updater.dart';
 import '../app_state.dart';
 import 'appearance_screen.dart';
+import 'tools_screen.dart';
 
 class MeScreen extends StatefulWidget {
   final AppState state;
@@ -157,6 +158,11 @@ class _MeScreenState extends State<MeScreen> {
               ),
               subtitle: Text(
                 '当前学期：${state.term.isEmpty ? "待同步" : state.term} · 缓存 ${state.slots.length} 节课程 / ${state.grades.length} 条成绩',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => StudentInfoPage(state: state)),
               ),
             ),
           ),
