@@ -25,11 +25,15 @@ if 'TodayScheduleWidgetProvider' not in s:
     s = s.replace('</application>', receiver, 1)
 open(p, 'w', encoding='utf-8').write(s)
 
-# 2. Patch build.gradle.kts (or build.gradle) for pure arm64-v8a + R8 + jniLibs ZIP compression
+has_release_key = os.path.exists('android/key.properties')
+
+# 2. Patch build.gradle.kts (or build.gradle) for pure arm64-v8a + R8 + jniLibs ZIP compression + persistent release signing
 kts = 'android/app/build.gradle.kts'
 groovy = 'android/app/build.gradle'
 if os.path.exists(kts):
     g = open(kts, encoding='utf-8').read()
+    if has_release_key and 'import java.util.Properties' not in g:
+        g = 'import java.util.Properties\nimport java.io.FileInputStream\n' + g
     if 'abiFilters' not in g:
         g = re.sub(
             r'(defaultConfig\s*\{)',
@@ -43,6 +47,21 @@ if os.path.exists(kts):
             'packaging {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }\n\n    buildTypes {',
             1,
         )
+    if has_release_key and 'signingConfigs' not in g:
+        signing_block = """    signingConfigs {
+        create("release") {
+            val props = Properties()
+            props.load(FileInputStream(rootProject.file("key.properties")))
+            storeFile = file(props.getProperty("storeFile"))
+            storePassword = props.getProperty("storePassword")
+            keyAlias = props.getProperty("keyAlias")
+            keyPassword = props.getProperty("keyPassword")
+        }
+    }
+
+    buildTypes {"""
+        g = g.replace('    buildTypes {', signing_block, 1)
+        g = g.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
     if 'isMinifyEnabled' not in g:
         g = re.sub(
             r'(release\s*\{)',
@@ -51,7 +70,7 @@ if os.path.exists(kts):
             count=1,
         )
     open(kts, 'w', encoding='utf-8').write(g)
-    print('PATCHED_KTS')
+    print(f'PATCHED_KTS (release_key={has_release_key})')
 elif os.path.exists(groovy):
     g = open(groovy, encoding='utf-8').read()
     if 'abiFilters' not in g:

@@ -28,6 +28,11 @@ jobs:
           cache: true
 
       - name: Generate Android scaffold
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           flutter create --platforms=android --org com.ycust.jwxt --project-name ycust_jwxt_app .
           rm -f test/widget_test.dart
@@ -39,6 +44,16 @@ jobs:
           cp android_overrides/widget/widget_bg.xml android/app/src/main/res/drawable/widget_bg.xml
           cp android_overrides/widget/MainActivity.kt android/app/src/main/kotlin/com/ycust/jwxt/ycust_jwxt_app/MainActivity.kt
           cp android_overrides/widget/TodayScheduleWidgetProvider.kt android/app/src/main/kotlin/com/ycust/jwxt/ycust_jwxt_app/TodayScheduleWidgetProvider.kt
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+            cat > android/key.properties << KEOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=release.jks
+          KEOF
+            echo "RELEASE_KEYSTORE_CONFIGURED"
+          fi
           python3 scripts/patch_android.py
 
       - name: Install dependencies
