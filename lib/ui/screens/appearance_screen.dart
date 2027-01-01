@@ -281,7 +281,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                     cfg.courseFontSize,
                     9.5,
                     13.5,
-                    '${cfg.courseFontSize.toStringAsFixed(1)}',
+                    cfg.courseFontSize.toStringAsFixed(1),
                     (v) => widget.state.updateAppearance(cfg.copyWith(courseFontSize: v)),
                   ),
                   const SizedBox(height: 4),

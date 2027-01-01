@@ -489,7 +489,7 @@ class JwClient {
       for (var i = 0; i < cells.length; i++) {
         final raw = cells[i];
         // 支持 "院系：xxx" 单格内冒号写法
-        final colonIdx = raw.indexOf('：') >= 0 ? raw.indexOf('：') : raw.indexOf(':');
+        final colonIdx = raw.contains('：') ? raw.indexOf('：') : raw.indexOf(':');
         if (colonIdx > 0 && colonIdx < raw.length - 1) {
           final k = raw.substring(0, colonIdx).trim();
           final v = raw.substring(colonIdx + 1).trim();
