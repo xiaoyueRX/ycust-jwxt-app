@@ -717,49 +717,57 @@ class _TimetableScreenState extends State<TimetableScreen> {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.state.availableTerms.isNotEmpty) ...[
-              const Text('切换学期', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: widget.state.availableTerms.take(8).map((t) {
-                  return ChoiceChip(
-                    label: Text(t),
-                    selected: t == widget.state.term,
-                    onSelected: (_) {
-                      Navigator.pop(ctx);
-                      widget.state.switchTerm(t);
-                    },
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 16),
-            ],
-            const Text('跳转周次', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: List.generate(20, (i) {
-                final w = i + 1;
-                return ChoiceChip(
-                  label: Text('第$w周'),
-                  selected: w == _selectedWeek,
-                  onSelected: (_) {
-                    setState(() => _selectedWeek = w);
-                    Navigator.pop(ctx);
-                  },
-                );
-              }),
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.state.availableTerms.isNotEmpty) ...[
+                  const Text('切换学期', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: widget.state.availableTerms.take(8).map((t) {
+                      return ChoiceChip(
+                        label: Text(t),
+                        selected: t == widget.state.term,
+                        onSelected: (_) {
+                          Navigator.pop(ctx);
+                          widget.state.switchTerm(t);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                const Text('跳转周次', style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: List.generate(20, (i) {
+                    final w = i + 1;
+                    return ChoiceChip(
+                      label: Text('第$w周'),
+                      selected: w == _selectedWeek,
+                      onSelected: (_) {
+                        setState(() => _selectedWeek = w);
+                        Navigator.pop(ctx);
+                      },
+                    );
+                  }),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
