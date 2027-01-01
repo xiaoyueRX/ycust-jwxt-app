@@ -14,6 +14,7 @@ class MeScreen extends StatefulWidget {
 }
 
 class _MeScreenState extends State<MeScreen> {
+  String _appVersion = AppUpdater.currentVersion;
   int? _patchNumber;
   bool _checkingUpdate = false;
 
@@ -24,8 +25,9 @@ class _MeScreenState extends State<MeScreen> {
   }
 
   Future<void> _loadPatchInfo() async {
+    final v = await AppUpdater.getInstalledVersion();
     final p = await AppUpdater.getCurrentPatchNumber();
-    if (mounted) setState(() => _patchNumber = p);
+    if (mounted) setState(() { _appVersion = v.version; _patchNumber = p; });
   }
 
   String _themeLabel(ThemeMode m) => switch (m) {
@@ -112,7 +114,7 @@ class _MeScreenState extends State<MeScreen> {
       if (mounted) {
         final patchStr = _patchNumber != null ? ' (#$_patchNumber)' : '';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('已是最新版本（v${AppUpdater.currentVersion}$patchStr）')),
+          SnackBar(content: Text('已是最新版本（v$_appVersion$patchStr）')),
         );
       }
     } catch (e) {
@@ -131,8 +133,8 @@ class _MeScreenState extends State<MeScreen> {
     final cs = Theme.of(context).colorScheme;
     final state = widget.state;
     final versionSubtitle = _patchNumber != null
-        ? '当前版本 v${AppUpdater.currentVersion} (#$_patchNumber)'
-        : '当前版本 v${AppUpdater.currentVersion}';
+        ? '当前版本 v$_appVersion (#$_patchNumber)'
+        : '当前版本 v$_appVersion';
 
     return Scaffold(
       appBar: AppBar(
