@@ -103,6 +103,8 @@ jobs:
         run: |
           shorebird patch android \
             --release-version=latest \
+            --track=stable \
+            --allow-build-flag-diffs \
             -- \
             --tree-shake-icons \
             --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL"
