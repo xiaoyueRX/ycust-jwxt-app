@@ -51,8 +51,26 @@ class HotPatchState {
 }
 
 class AppUpdater {
-  static const String currentVersion = '0.3.1';
-  static const int currentBuildNumber = 7;
+  static const String currentVersion =
+      String.fromEnvironment('APP_VERSION', defaultValue: '0.3.1');
+  static const int currentBuildNumber =
+      int.fromEnvironment('APP_BUILD_NUMBER', defaultValue: 7);
+  static ({String version, int buildNumber})? _cachedVersion;
+
+  static Future<({String version, int buildNumber})> getInstalledVersion() async {
+    if (_cachedVersion != null) return _cachedVersion!;
+    try {
+      final res = await _channel.invokeMapMethod<String, dynamic>('getAppVersion');
+      final v = (res?['version'] as String?)?.trim() ?? '';
+      final b = (res?['buildNumber'] as num?)?.toInt() ?? 0;
+      if (v.isNotEmpty && b > 0) {
+        _cachedVersion = (version: v, buildNumber: b);
+        return _cachedVersion!;
+      }
+    } catch (_) {}
+    _cachedVersion = (version: currentVersion, buildNumber: currentBuildNumber);
+    return _cachedVersion!;
+  }
   static const String manifestUrl =
       String.fromEnvironment('UPDATE_MANIFEST_URL');
 
@@ -114,7 +132,8 @@ class AppUpdater {
       if (data == null) return null;
       final info = ColdUpdateInfo.fromJson(data);
       if (info.apkUrl.isEmpty) return null;
-      if (info.buildNumber > currentBuildNumber) return info;
+      final installed = await getInstalledVersion();
+      if (info.buildNumber > installed.buildNumber) return info;
       return null;
     } catch (_) {
       return null;
@@ -308,6 +327,8 @@ class AppUpdater {
   }
 
   static Future<void> showColdUpdateDialog(BuildContext context, ColdUpdateInfo info) async {
+    final installed = await getInstalledVersion();
+    if (!context.mounted) return;
     final sizeMb = info.size > 0 ? ' (${(info.size / (1024 * 1024)).toStringAsFixed(2)} MB)' : '';
     final go = await showDialog<bool>(
       context: context,
@@ -319,7 +340,7 @@ class AppUpdater {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '当前版本：v$currentVersion → 最新版本：v${info.version}$sizeMb',
+              '当前版本：v${installed.version} → 最新版本：v${info.version}$sizeMb',
               style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 10),
