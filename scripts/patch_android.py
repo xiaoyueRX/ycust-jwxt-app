@@ -47,7 +47,7 @@ if os.path.exists(kts):
             'packaging {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }\n\n    buildTypes {',
             1,
         )
-    if has_release_key and 'signingConfigs' not in g:
+    if has_release_key and 'create("release")' not in g:
         signing_block = """    signingConfigs {
         create("release") {
             val props = Properties()
@@ -60,8 +60,19 @@ if os.path.exists(kts):
     }
 
     buildTypes {"""
+        if '    buildTypes {' not in g:
+            raise RuntimeError('Could not find buildTypes block in build.gradle.kts')
         g = g.replace('    buildTypes {', signing_block, 1)
-        g = g.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+        g = re.sub(
+            r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)',
+            'signingConfig = signingConfigs.getByName("release")',
+            g,
+        )
+    if has_release_key:
+        if 'create("release")' not in g or 'signingConfigs.getByName("release")' not in g:
+            raise RuntimeError('Release signing config was NOT applied to build.gradle.kts!')
+        if 'signingConfigs.getByName("debug")' in g:
+            raise RuntimeError('Debug signingConfig still present in build.gradle.kts!')
     if 'isMinifyEnabled' not in g:
         g = re.sub(
             r'(release\s*\{)',
@@ -72,26 +83,4 @@ if os.path.exists(kts):
     open(kts, 'w', encoding='utf-8').write(g)
     print(f'PATCHED_KTS (release_key={has_release_key})')
 elif os.path.exists(groovy):
-    g = open(groovy, encoding='utf-8').read()
-    if 'abiFilters' not in g:
-        g = re.sub(
-            r'(defaultConfig\s*\{)',
-            r'\1\n        ndk {\n            abiFilters "arm64-v8a"\n        }',
-            g,
-            count=1,
-        )
-    if 'useLegacyPackaging' not in g:
-        g = g.replace(
-            'buildTypes {',
-            'packagingOptions {\n        jniLibs {\n            useLegacyPackaging true\n        }\n    }\n\n    buildTypes {',
-            1,
-        )
-    if 'minifyEnabled' not in g:
-        g = re.sub(
-            r'(release\s*\{)',
-            r'\1\n            minifyEnabled true\n            shrinkResources true',
-            g,
-            count=1,
-        )
-    open(groovy, 'w', encoding='utf-8').write(g)
-    print('PATCHED_GROOVY')
+    raise RuntimeError('Unexpected Groovy build.gradle instead of Kotlin DSL build.gradle.kts')
