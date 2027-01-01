@@ -54,7 +54,7 @@ class AppUpdater {
   static const String currentVersion = '0.3.0';
   static const int currentBuildNumber = 6;
   static const String manifestUrl =
-      'https://dl.xn--kkrv96l5zbusc.top/ycust-jwxt/latest.json';
+      String.fromEnvironment('UPDATE_MANIFEST_URL');
 
   static const MethodChannel _channel = MethodChannel('com.ycust.jwxt/widget');
   static final ShorebirdUpdater _shorebird = ShorebirdUpdater();
@@ -100,6 +100,7 @@ class AppUpdater {
   }
 
   static Future<ColdUpdateInfo?> checkColdUpdate() async {
+    if (manifestUrl.isEmpty) return null;
     try {
       final dio = Dio(BaseOptions(
         connectTimeout: const Duration(seconds: 6),
@@ -346,7 +347,7 @@ class AppUpdater {
   static Future<void> _runDownloadAndInstall(BuildContext context, ColdUpdateInfo info) async {
     final cancelToken = CancelToken();
     var progress = 0.0;
-    var statusText = '正在连接东京分发节点...';
+    var statusText = '正在连接高速更新节点...';
     StateSetter? dialogSetState;
 
     showDialog<void>(

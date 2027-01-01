@@ -76,17 +76,22 @@ jobs:
         if: github.event.inputs.mode != 'patch'
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          UPDATE_MANIFEST_URL: ${{ secrets.UPDATE_MANIFEST_URL }}
         run: |
           if [ -n "$SHOREBIRD_TOKEN" ] && [ -f shorebird.yaml ]; then
             shorebird release android \
               --artifact apk \
               --flutter-version=3.50.4 \
               -- \
-              --tree-shake-icons
+              --tree-shake-icons \
+            --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL" \
+              --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL"
           else
             flutter build apk --release \
               --target-platform android-arm64 \
-              --tree-shake-icons
+              --tree-shake-icons \
+            --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL" \
+              --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL"
           fi
           ls -lh build/app/outputs/flutter-apk/
 
@@ -94,11 +99,13 @@ jobs:
         if: github.event.inputs.mode == 'patch'
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          UPDATE_MANIFEST_URL: ${{ secrets.UPDATE_MANIFEST_URL }}
         run: |
           shorebird patch android \
             --release-version=latest \
             -- \
-            --tree-shake-icons
+            --tree-shake-icons \
+            --dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL"
 
       - name: Verify release APK signature
         if: github.event.inputs.mode != 'patch'

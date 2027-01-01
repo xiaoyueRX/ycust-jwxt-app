@@ -132,7 +132,7 @@ class _MeScreenState extends State<MeScreen> {
     final state = widget.state;
     final versionSubtitle = _patchNumber != null
         ? '当前 v${AppUpdater.currentVersion}（热更补丁 #$_patchNumber）· 双通道自动更新'
-        : '当前 v${AppUpdater.currentVersion} · 热更 + 东京节点双通道更新';
+        : '当前 v${AppUpdater.currentVersion} · 热更 + 云端双通道更新';
 
     return Scaffold(
       appBar: AppBar(
