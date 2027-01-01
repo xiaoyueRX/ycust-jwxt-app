@@ -249,7 +249,7 @@ class AppUpdater {
       final actualSha = await _sha256File(targetFile);
       if (actualSha != info.sha256) {
         await targetFile.delete();
-        throw Exception('安装包 SHA-256 校验失败，请重试');
+        throw Exception('安装包校验失败，请重试');
       }
     }
     onProgress(1.0, '校验通过');
@@ -347,7 +347,7 @@ class AppUpdater {
   static Future<void> _runDownloadAndInstall(BuildContext context, ColdUpdateInfo info) async {
     final cancelToken = CancelToken();
     var progress = 0.0;
-    var statusText = '正在连接高速更新节点...';
+    var statusText = '准备下载...';
     StateSetter? dialogSetState;
 
     showDialog<void>(

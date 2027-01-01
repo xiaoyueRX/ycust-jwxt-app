@@ -108,7 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            '零后端直连 jw.ycust.com，账号密码仅加密存于本机 Keystore，MIT 开源可审计。',
+                            '直连学校教务系统，账号密码仅加密保存在本机。',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ),

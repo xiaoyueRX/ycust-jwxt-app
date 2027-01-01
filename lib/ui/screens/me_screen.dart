@@ -89,13 +89,13 @@ class _MeScreenState extends State<MeScreen> {
       if (hot.available && hot.status == UpdateStatus.outdated) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('发现热更新补丁，正在后台静默下载...')),
+            const SnackBar(content: Text('发现新内容，正在后台下载...')),
           );
         }
         await AppUpdater.downloadHotPatch();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('热更新已下载完成，完全关闭并重启 App 即可生效')),
+            const SnackBar(content: Text('更新已就绪，重启应用即可生效')),
           );
         }
         return;
@@ -103,14 +103,14 @@ class _MeScreenState extends State<MeScreen> {
       if (hot.available && hot.status == UpdateStatus.restartRequired) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('热更新补丁已就绪，重启 App 即可生效')),
+            const SnackBar(content: Text('更新已就绪，重启应用即可生效')),
           );
         }
         return;
       }
 
       if (mounted) {
-        final patchStr = _patchNumber != null ? ' · 热更补丁 #$_patchNumber' : '';
+        final patchStr = _patchNumber != null ? ' (#$_patchNumber)' : '';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('已是最新版本（v${AppUpdater.currentVersion}$patchStr）')),
         );
@@ -131,8 +131,8 @@ class _MeScreenState extends State<MeScreen> {
     final cs = Theme.of(context).colorScheme;
     final state = widget.state;
     final versionSubtitle = _patchNumber != null
-        ? '当前 v${AppUpdater.currentVersion}（热更补丁 #$_patchNumber）· 双通道自动更新'
-        : '当前 v${AppUpdater.currentVersion} · 热更 + 云端双通道更新';
+        ? '当前版本 v${AppUpdater.currentVersion} (#$_patchNumber)'
+        : '当前版本 v${AppUpdater.currentVersion}';
 
     return Scaffold(
       appBar: AppBar(
@@ -173,7 +173,7 @@ class _MeScreenState extends State<MeScreen> {
                 ListTile(
                   leading: const Icon(Icons.palette_outlined),
                   title: const Text('个性化外观'),
-                  subtitle: const Text('自定义主题色、课表背景位置/缩放、透明度与圆角'),
+                  subtitle: const Text('主题色、背景与卡片样式'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => AppearanceScreen(state: state)),
@@ -183,7 +183,7 @@ class _MeScreenState extends State<MeScreen> {
                 ListTile(
                   leading: const Icon(Icons.widgets_outlined),
                   title: const Text('刷新桌面课表卡片'),
-                  subtitle: const Text('在手机桌面长按添加「银科教务 · 今日课表」小组件'),
+                  subtitle: const Text('同步桌面今日课表小组件'),
                   onTap: () async {
                     await state.syncHomeWidget();
                     if (context.mounted) {
@@ -197,7 +197,7 @@ class _MeScreenState extends State<MeScreen> {
                 ListTile(
                   leading: const Icon(Icons.sync),
                   title: const Text('立即同步教务数据'),
-                  subtitle: const Text('重新拉取课表、校历与全部成绩'),
+                  subtitle: const Text('刷新课表、校历与成绩'),
                   onTap: state.busy
                       ? null
                       : () async {
@@ -241,12 +241,11 @@ class _MeScreenState extends State<MeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('开源与隐私声明', style: TextStyle(fontWeight: FontWeight.w800)),
+                  Text('关于与隐私', style: TextStyle(fontWeight: FontWeight.w800)),
                   SizedBox(height: 6),
                   Text(
-                    '• 本应用为银川科技学院非官方开源客户端（MIT 协议）。\n'
-                    '• 教务数据零后端直连 jw.ycust.com；应用更新采用 Shorebird 热更新与独立节点冷更新双通道。\n'
-                    '• 账号密码仅保存在本机硬件安全存储（Android Keystore），退出登录即彻底清除。',
+                    '银川科技学院非官方开源客户端（MIT 协议）\n'
+                    '教务数据直连学校教务系统，账号密码仅加密保存在本机，退出即清除。',
                     style: TextStyle(fontSize: 13, height: 1.5),
                   ),
                 ],

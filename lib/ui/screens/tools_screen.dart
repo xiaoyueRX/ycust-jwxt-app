@@ -35,7 +35,7 @@ class ToolsScreen extends StatelessWidget {
             icon: Icons.bolt_outlined,
             color: const Color(0xFFD97706),
             title: '选课与抢课助手',
-            subtitle: '6B 极简会话保活，支持公选/必修/选修/计划/跨年级/重修 6 大通道检索与抢课',
+            subtitle: '支持公选、必修、选修、重修等全通道检索与抢课',
             onTap: () => _open(context, _GrabPage(state: state)),
           ),
           _toolCard(
@@ -261,7 +261,7 @@ class _GrabPageState extends State<_GrabPage> {
   String _typeKey = 'ggxxk';
   final _kwCtrl = TextEditingController();
   bool _loading = false;
-  String _status = '可先点击「6B 保活」检测会话，再检索当前轮次可选课程';
+  String _status = '可先检测登录状态，再检索当前可选课程';
   List<GrabCourseItem> _items = const [];
 
   @override
@@ -320,7 +320,7 @@ class _GrabPageState extends State<_GrabPage> {
           TextButton.icon(
             onPressed: _keepalive,
             icon: const Icon(Icons.favorite_outline, size: 18),
-            label: const Text('6B 保活'),
+            label: const Text('保持在线'),
           ),
         ],
       ),
