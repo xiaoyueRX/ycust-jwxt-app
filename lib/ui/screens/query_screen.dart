@@ -364,6 +364,40 @@ class _QueryScreenState extends State<QueryScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
+                Row(
+                  children: [
+                    IconButton.outlined(
+                      tooltip: '上一周',
+                      onPressed: _roomWeek > 1 ? () => setState(() => _roomWeek--) : null,
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButtonFormField<int>(
+                        value: _roomWeek,
+                        decoration: const InputDecoration(
+                          labelText: '查询周次',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        items: List.generate(
+                          20,
+                          (i) => DropdownMenuItem(value: i + 1, child: Text('第 ${i + 1} 周')),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _roomWeek = v);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.outlined(
+                      tooltip: '下一周',
+                      onPressed: _roomWeek < 20 ? () => setState(() => _roomWeek++) : null,
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
                 TextField(
                   controller: _searchCtrl,
                   decoration: InputDecoration(
@@ -410,8 +444,8 @@ class _QueryScreenState extends State<QueryScreen> {
   Widget _buildBellScheduleInfo() {
     final rows = [
       ('第 1–2 节', '08:00–09:40', '08:00-08:45 / 休10分 / 08:55-09:40'),
-      ('第 3–4 节（A1–A6）', '10:00–11:40', '大课间 20 分钟；10:00-10:45 / 休10分 / 10:55-11:40'),
-      ('第 3–4 节（A7–A9 / G1–G2）', '10:10–11:50', '大课间 30 分钟；10:10-10:55 / 休10分 / 11:05-11:50'),
+      ('第 3–4 节（A1–A6）', '10:00–11:40', '10:00-10:45 / 休10分 / 10:55-11:40'),
+      ('第 3–4 节（A7–A9 / G1–G2）', '10:10–11:50', '10:10-10:55 / 休10分 / 11:05-11:50'),
       ('第 5–6 节', '14:00–15:35', '14:00-14:45 / 休5分 / 14:50-15:35'),
       ('第 7–8 节', '15:55–17:30', '15:55-16:40 / 休5分 / 16:45-17:30'),
       ('第 9–10 节', '19:00–20:35', '19:00-19:45 / 休5分 / 19:50-20:35'),
