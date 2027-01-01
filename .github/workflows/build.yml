@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK & Shorebird OTA
 
 on:
   push:
@@ -7,6 +7,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Build mode: release (full APK + Shorebird baseline) or patch (OTA hot-update)'
+        required: false
+        default: 'release'
+        type: choice
+        options:
+          - release
+          - patch
 
 permissions:
   contents: write
@@ -27,6 +36,8 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - uses: shorebirdtech/setup-shorebird@v1
+
       - name: Generate Android scaffold
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -39,6 +50,7 @@ jobs:
           mkdir -p android/app/src/main/res/xml android/app/src/main/res/layout android/app/src/main/res/drawable
           mkdir -p android/app/src/main/kotlin/com/ycust/jwxt/ycust_jwxt_app
           cp android_overrides/network_security_config.xml android/app/src/main/res/xml/network_security_config.xml
+          cp android_overrides/file_paths.xml android/app/src/main/res/xml/file_paths.xml
           cp android_overrides/widget/widget_today_schedule_info.xml android/app/src/main/res/xml/widget_today_schedule_info.xml
           cp android_overrides/widget/widget_today_schedule.xml android/app/src/main/res/layout/widget_today_schedule.xml
           cp android_overrides/widget/widget_bg.xml android/app/src/main/res/drawable/widget_bg.xml
@@ -60,16 +72,38 @@ jobs:
       - name: Run unit tests
         run: flutter test
 
-      - name: Build optimized arm64 release APK
+      - name: Build Shorebird Release APK (arm64)
+        if: github.event.inputs.mode != 'patch'
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
         run: |
-          flutter build apk --release \
-            --target-platform android-arm64 \
-            --obfuscate \
-            --split-debug-info=build/symbols \
-            --tree-shake-icons
+          if [ -n "$SHOREBIRD_TOKEN" ] && [ -f shorebird.yaml ]; then
+            shorebird release android \
+              --artifact apk \
+              --flutter-version=3.50.4 \
+              -- \
+              --target-platform android-arm64 \
+              --tree-shake-icons
+          else
+            flutter build apk --release \
+              --target-platform android-arm64 \
+              --tree-shake-icons
+          fi
           ls -lh build/app/outputs/flutter-apk/
 
+      - name: Push Shorebird OTA Hot Patch
+        if: github.event.inputs.mode == 'patch'
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          shorebird patch android \
+            --release-version=latest \
+            -- \
+            --target-platform android-arm64 \
+            --tree-shake-icons
+
       - name: Verify release APK signature
+        if: github.event.inputs.mode != 'patch'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -95,13 +129,14 @@ jobs:
           fi
 
       - name: Upload APK artifacts
+        if: github.event.inputs.mode != 'patch'
         uses: actions/upload-artifact@v4
         with:
           name: ycust-jwxt-apks
           path: build/app/outputs/flutter-apk/app-release.apk
 
       - name: Publish GitHub Release on tag
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && github.event.inputs.mode != 'patch'
         uses: softprops/action-gh-release@v2
         with:
           files: build/app/outputs/flutter-apk/app-release.apk

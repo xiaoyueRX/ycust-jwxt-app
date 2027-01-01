@@ -1,11 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:shorebird_code_push/shorebird_code_push.dart';
 
+import '../../core/app_updater.dart';
 import '../app_state.dart';
 import 'appearance_screen.dart';
 
-class MeScreen extends StatelessWidget {
+class MeScreen extends StatefulWidget {
   final AppState state;
   const MeScreen({super.key, required this.state});
+
+  @override
+  State<MeScreen> createState() => _MeScreenState();
+}
+
+class _MeScreenState extends State<MeScreen> {
+  int? _patchNumber;
+  bool _checkingUpdate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPatchInfo();
+  }
+
+  Future<void> _loadPatchInfo() async {
+    final p = await AppUpdater.getCurrentPatchNumber();
+    if (mounted) setState(() => _patchNumber = p);
+  }
 
   String _themeLabel(ThemeMode m) => switch (m) {
         ThemeMode.system => '跟随系统',
@@ -35,11 +56,11 @@ class MeScreen extends StatelessWidget {
                   },
                 ),
                 title: Text(_themeLabel(mode)),
-                trailing: state.themeMode == mode
+                trailing: widget.state.themeMode == mode
                     ? Icon(Icons.check, color: Theme.of(ctx).colorScheme.primary)
                     : null,
                 onTap: () {
-                  state.setThemeMode(mode);
+                  widget.state.setThemeMode(mode);
                   Navigator.pop(ctx);
                 },
               ),
@@ -50,9 +71,69 @@ class MeScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _checkAllUpdates() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    try {
+      // 1. 先检查自家东京分发源是否有新版本整包（冷更新兜底）
+      final cold = await AppUpdater.checkColdUpdate();
+      if (cold != null && mounted) {
+        setState(() => _checkingUpdate = false);
+        await AppUpdater.showColdUpdateDialog(context, cold);
+        return;
+      }
+
+      // 2. 再检查 Shorebird 热更新补丁
+      final hot = await AppUpdater.checkHotPatch();
+      if (mounted) setState(() => _patchNumber = hot.currentPatchNumber);
+      if (hot.available && hot.status == UpdateStatus.outdated) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('发现热更新补丁，正在后台静默下载...')),
+          );
+        }
+        await AppUpdater.downloadHotPatch();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('热更新已下载完成，完全关闭并重启 App 即可生效')),
+          );
+        }
+        return;
+      }
+      if (hot.available && hot.status == UpdateStatus.restartRequired) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('热更新补丁已就绪，重启 App 即可生效')),
+          );
+        }
+        return;
+      }
+
+      if (mounted) {
+        final patchStr = _patchNumber != null ? ' · 热更补丁 #$_patchNumber' : '';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('已是最新版本（v${AppUpdater.currentVersion}$patchStr）')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('检查更新失败：$e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final state = widget.state;
+    final versionSubtitle = _patchNumber != null
+        ? '当前 v${AppUpdater.currentVersion}（热更补丁 #$_patchNumber）· 双通道自动更新'
+        : '当前 v${AppUpdater.currentVersion} · 热更 + 东京节点双通道更新';
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('我的', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -136,6 +217,20 @@ class MeScreen extends StatelessWidget {
                           }
                         },
                 ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.system_update_outlined),
+                  title: const Text('检查更新'),
+                  subtitle: Text(versionSubtitle),
+                  trailing: _checkingUpdate
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_right),
+                  onTap: _checkingUpdate ? null : _checkAllUpdates,
+                ),
               ],
             ),
           ),
@@ -150,7 +245,7 @@ class MeScreen extends StatelessWidget {
                   SizedBox(height: 6),
                   Text(
                     '• 本应用为银川科技学院非官方开源客户端（MIT 协议）。\n'
-                    '• 零后端、零埋点、零广告：所有网络请求仅由手机端直连 jw.ycust.com。\n'
+                    '• 教务数据零后端直连 jw.ycust.com；应用更新采用 Shorebird 热更新与独立节点冷更新双通道。\n'
                     '• 账号密码仅保存在本机硬件安全存储（Android Keystore），退出登录即彻底清除。',
                     style: TextStyle(fontSize: 13, height: 1.5),
                   ),

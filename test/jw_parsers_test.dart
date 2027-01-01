@@ -12,8 +12,8 @@ void main() {
       expect(pt.tag, '常规20分');
     });
 
-    test('A7-A9 and J1-J2 use 30m break -> 10:10-11:50', () {
-      for (final room in ['A7-101', 'A8-505', 'A9-409', 'J1-201', 'J2-305']) {
+    test('A7-A9 and G1-G2 use 30m break -> 10:10-11:50', () {
+      for (final room in ['A7-101', 'A8-505', 'A9-409', 'G1-201', 'G2-305']) {
         final pt = BellSchedule.forSlot(1, room);
         expect(pt.start, '10:10', reason: room);
         expect(pt.end, '11:50', reason: room);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_updater.dart';
 import '../app_state.dart';
 import 'grades_screen.dart';
 import 'me_screen.dart';
@@ -17,6 +18,14 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppUpdater.autoCheckOnStartup(context);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

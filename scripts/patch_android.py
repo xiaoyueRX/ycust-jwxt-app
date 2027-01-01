@@ -1,11 +1,13 @@
 import os
 import re
 
-# 1. Patch AndroidManifest.xml (permissions, label, networkSecurityConfig, AppWidget receiver)
+# 1. Patch AndroidManifest.xml (permissions, label, networkSecurityConfig, AppWidget receiver, FileProvider)
 p = 'android/app/src/main/AndroidManifest.xml'
 s = open(p, encoding='utf-8').read()
 if 'android.permission.INTERNET' not in s:
     s = s.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+if 'android.permission.REQUEST_INSTALL_PACKAGES' not in s:
+    s = s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application', 1)
 s = s.replace('android:label="ycust_jwxt_app"', 'android:label="银科教务"')
 if 'networkSecurityConfig' not in s:
     s = s.replace('<application', '<application\n        android:networkSecurityConfig="@xml/network_security_config"', 1)
@@ -23,13 +25,24 @@ if 'TodayScheduleWidgetProvider' not in s:
         </receiver>
     </application>"""
     s = s.replace('</application>', receiver, 1)
+if 'androidx.core.content.FileProvider' not in s:
+    provider = """        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>"""
+    s = s.replace('</application>', provider, 1)
 open(p, 'w', encoding='utf-8').write(s)
 
 has_release_key = os.path.exists('android/key.properties')
 
-# 2. Patch build.gradle.kts (or build.gradle) for pure arm64-v8a + R8 + jniLibs ZIP compression + persistent release signing
+# 2. Patch build.gradle.kts for pure arm64-v8a + R8 + jniLibs ZIP compression + persistent release signing
 kts = 'android/app/build.gradle.kts'
-groovy = 'android/app/build.gradle'
 if os.path.exists(kts):
     g = open(kts, encoding='utf-8').read()
     if has_release_key and 'import java.util.Properties' not in g:
@@ -82,5 +95,5 @@ if os.path.exists(kts):
         )
     open(kts, 'w', encoding='utf-8').write(g)
     print(f'PATCHED_KTS (release_key={has_release_key})')
-elif os.path.exists(groovy):
-    raise RuntimeError('Unexpected Groovy build.gradle instead of Kotlin DSL build.gradle.kts')
+else:
+    raise RuntimeError('Unexpected missing android/app/build.gradle.kts')
