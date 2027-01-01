@@ -333,7 +333,9 @@ class AppUpdater {
     final go = await showDialog<bool>(
       context: context,
       barrierDismissible: !info.force,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => PopScope(
+        canPop: !info.force,
+        child: AlertDialog(
         title: Text('发现新版本 v${info.version}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -359,6 +361,7 @@ class AppUpdater {
             label: const Text('立即更新'),
           ),
         ],
+      ),
       ),
     );
     if (go != true || !context.mounted) return;
