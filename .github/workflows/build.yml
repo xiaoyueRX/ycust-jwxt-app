@@ -116,6 +116,7 @@ jobs:
             --release-version=latest \
             --track=stable \
             --allow-build-flag-diffs \
+            --allow-native-diffs \
             -- \
             --tree-shake-icons \
             --dart-define=APP_VERSION="$APP_VERSION" \
