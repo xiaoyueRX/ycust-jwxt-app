@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+
+import '../app_state.dart';
+
+class MeScreen extends StatelessWidget {
+  final AppState state;
+  const MeScreen({super.key, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('我的', style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.all(16),
+              leading: CircleAvatar(
+                radius: 26,
+                backgroundColor: cs.primaryContainer,
+                child: Icon(Icons.person, color: cs.onPrimaryContainer),
+              ),
+              title: Text(
+                '学号：${state.uid ?? "未登录"}',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: Text(
+                '当前学期：${state.term.isEmpty ? "待同步" : state.term} · 缓存 ${state.slots.length} 节课程 / ${state.grades.length} 条成绩',
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.palette_outlined),
+                  title: const Text('外观主题'),
+                  trailing: SegmentedButton<ThemeMode>(
+                    segments: const [
+                      ButtonSegment(value: ThemeMode.system, label: Text('自动')),
+                      ButtonSegment(value: ThemeMode.light, label: Text('浅色')),
+                      ButtonSegment(value: ThemeMode.dark, label: Text('深色')),
+                    ],
+                    selected: {state.themeMode},
+                    onSelectionChanged: (s) => state.setThemeMode(s.first),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.sync),
+                  title: const Text('立即同步教务数据'),
+                  subtitle: const Text('重新拉取课表、校历与全部成绩'),
+                  onTap: state.busy
+                      ? null
+                      : () async {
+                          try {
+                            await state.refreshAll();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('同步完成')),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('同步失败：$e')),
+                              );
+                            }
+                          }
+                        },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('开源与隐私声明', style: TextStyle(fontWeight: FontWeight.w800)),
+                  SizedBox(height: 6),
+                  Text(
+                    '• 本应用为银川科技学院非官方开源客户端（MIT 协议）。\n'
+                    '• 零后端、零埋点、零广告：所有网络请求仅由手机端直连 jw.ycust.com。\n'
+                    '• 账号密码仅保存在本机硬件安全存储（Android Keystore），退出登录即彻底清除。',
+                    style: TextStyle(fontSize: 13, height: 1.5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: cs.error,
+              side: BorderSide(color: cs.error.withValues(alpha: 0.4)),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            onPressed: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('退出登录'),
+                  content: const Text('将清除本机加密保存的账号密码与离线课表/成绩缓存，确认退出吗？'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+                    FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('确认退出')),
+                  ],
+                ),
+              );
+              if (ok == true) {
+                await state.logout();
+              }
+            },
+            icon: const Icon(Icons.logout),
+            label: const Text('退出登录并清除本地数据'),
+          ),
+        ],
+      ),
+    );
+  }
+}
