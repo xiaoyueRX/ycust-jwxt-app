@@ -51,8 +51,8 @@ class HotPatchState {
 }
 
 class AppUpdater {
-  static const String currentVersion = '0.3.0';
-  static const int currentBuildNumber = 6;
+  static const String currentVersion = '0.3.1';
+  static const int currentBuildNumber = 7;
   static const String manifestUrl =
       String.fromEnvironment('UPDATE_MANIFEST_URL');
 
