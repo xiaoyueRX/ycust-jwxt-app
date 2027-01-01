@@ -278,21 +278,32 @@ class JwClient {
     required int week,
     required String query,
     bool isTeacher = true,
+    String? mode,
   }) async {
-    final endpoint = isTeacher ? '/kbcx/kbxx_teacher_ifr' : '/kbcx/kbxx_xzb_ifr';
-    final html = await _requestText(
-      endpoint,
-      method: 'POST',
-      form: {
-        'xnxqh': term,
-        'skyx': '',
-        'zc1': '$week',
-        'zc2': '$week',
-        'jc1': '',
-        'jc2': '',
-        if (isTeacher) 'skjs': query else 'skbj': query,
+    final m = mode ?? (isTeacher ? 'teacher' : 'class');
+    final endpoint = switch (m) {
+      'course' => '/kbcx/kbxx_kc_ifr',
+      'class' => '/kbcx/kbxx_xzb_ifr',
+      _ => '/kbcx/kbxx_teacher_ifr',
+    };
+    final form = <String, String>{
+      'xnxqh': term,
+      'skyx': '',
+      'zc1': '$week',
+      'zc2': '$week',
+      'jc1': '',
+      'jc2': '',
+      if (m == 'course') ...{
+        'kkyx': '',
+        'zzdKcSX': '',
+        'kc': query,
+      } else if (m == 'class') ...{
+        'skbj': query,
+      } else ...{
+        'skjs': query,
       },
-    );
+    };
+    final html = await _requestText(endpoint, method: 'POST', form: form);
     final qLower = query.trim().toLowerCase();
     final out = <MatrixScheduleItem>[];
     final trRe = RegExp(r'<tr[^>]*>([\s\S]*?)</tr>', caseSensitive: false);
@@ -301,7 +312,13 @@ class JwClient {
       final tds = tdRe.allMatches(tr.group(1)!).toList();
       if (tds.length < 36) continue;
       final rowTitle = JwParsers.cleanCell(tds[0].group(1)!);
-      if (rowTitle.isEmpty || rowTitle.contains('教师') || rowTitle.contains('班级')) continue;
+      if (rowTitle.isEmpty ||
+          rowTitle.contains('教师') ||
+          rowTitle.contains('班级') ||
+          rowTitle.contains('课程\\节次') ||
+          rowTitle.contains('课程/节次')) {
+        continue;
+      }
       if (qLower.isNotEmpty && !rowTitle.toLowerCase().contains(qLower)) continue;
       for (var d = 0; d < 7; d++) {
         for (var p = 0; p < 5; p++) {
@@ -328,6 +345,49 @@ class JwClient {
       form: {'xnxq01id': term, 'xqlb': ''},
     );
     return JwParsers.parseExamsHtml(html);
+  }
+
+  Future<List<TrainingPlanItem>> fetchTrainingPlan() async {
+    final html = await _requestText('/pyfa/topyfamx');
+    final stripped = html
+        .replaceAll(RegExp(r'<script[\s\S]*?</script>', caseSensitive: false), '')
+        .replaceAll(RegExp(r'<style[\s\S]*?</style>', caseSensitive: false), '')
+        .replaceAll(RegExp(r'<[^>]+>'), '\x01')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"');
+    final cells = stripped
+        .split('\x01')
+        .map((c) => c.replaceAll(RegExp(r'\s+'), ' ').trim())
+        .where((c) => c.isNotEmpty)
+        .toList();
+    final codeRe = RegExp(r'^\d{9}$');
+    final out = <TrainingPlanItem>[];
+    var i = 0;
+    while (i < cells.length) {
+      if (codeRe.hasMatch(cells[i])) {
+        final code = cells[i];
+        final name = i + 1 < cells.length ? cells[i + 1] : '';
+        final type = i + 2 < cells.length ? cells[i + 2] : '';
+        final credit = i + 3 < cells.length
+            ? (double.tryParse(cells[i + 3]) ?? 0.0)
+            : 0.0;
+        if (name.isNotEmpty) {
+          out.add(TrainingPlanItem(
+            code: code,
+            name: name,
+            type: type.isEmpty ? '其他' : type,
+            credit: credit,
+          ));
+        }
+        i += 4;
+      } else {
+        i += 1;
+      }
+    }
+    return out;
   }
 
   Future<List<MissingCreditItem>> fetchMissingCredits() async {
