@@ -46,58 +46,70 @@ class ToolsScreen extends StatelessWidget {
             subtitle: '核对尚缺学分与未通过课程，提前规划重修与毕业进度',
             onTap: () => _open(context, _MissingCreditsPage(state: state)),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(4, 16, 4, 8),
-            child: Text('长尾教务服务', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-          ),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              _miniChip(context, Icons.badge_outlined, '学籍信息', () => _open(context, _StudentInfoPage(state: state))),
-              _miniChip(
-                context,
-                Icons.campaign_outlined,
-                '教务公告',
-                () => _open(context, _GenericTablePage(state: state, title: '教务公告', path: '/ggly/ysgg_query')),
-              ),
-              _miniChip(
-                context,
-                Icons.science_outlined,
-                '实验课表',
-                () => _open(context, _GenericTablePage(state: state, title: '实验课表', path: '/syjx/toXskb.do')),
-              ),
-              _miniChip(
-                context,
-                Icons.card_membership_outlined,
-                '社会考试/四六级',
-                () => _open(context, _GenericTablePage(state: state, title: '社会考试报名', path: '/xsdjks/xsdjks_list')),
-              ),
-              _miniChip(
-                context,
-                Icons.menu_book_outlined,
-                '教材订购',
-                () => _open(context, _GenericTablePage(state: state, title: '教材信息', path: '/xsjc/xsjc')),
-              ),
-              _miniChip(
-                context,
-                Icons.engineering_outlined,
-                '实践选课',
-                () => _open(context, _GenericTablePage(state: state, title: '实践课程', path: '/syjx/findSyYyKc.do', isPost: true)),
-              ),
-              _miniChip(
-                context,
-                Icons.checklist_outlined,
-                '预选课程',
-                () => _open(context, _GenericTablePage(state: state, title: '预选课程', path: '/xkgl/xsyxxk', isPost: true)),
-              ),
-              _miniChip(
-                context,
-                Icons.auto_stories_outlined,
-                '辅修报名',
-                () => _open(context, _GenericTablePage(state: state, title: '辅修报名', path: '/fxgl/fxbmxx', isPost: true)),
-              ),
-            ],
+          const SizedBox(height: 8),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ExpansionTile(
+              shape: const Border(),
+              collapsedShape: const Border(),
+              leading: const Icon(Icons.more_horiz_rounded),
+              title: const Text('更多教务服务', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+              subtitle: const Text('公告、实验课表、四六级等低频入口', style: TextStyle(fontSize: 12)),
+              childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      _miniChip(
+                        context,
+                        Icons.campaign_outlined,
+                        '教务公告',
+                        () => _open(context, _GenericTablePage(state: state, title: '教务公告', path: '/ggly/ysgg_query')),
+                      ),
+                      _miniChip(
+                        context,
+                        Icons.science_outlined,
+                        '实验课表',
+                        () => _open(context, _GenericTablePage(state: state, title: '实验课表', path: '/syjx/toXskb.do')),
+                      ),
+                      _miniChip(
+                        context,
+                        Icons.card_membership_outlined,
+                        '社会考试/四六级',
+                        () => _open(context, _GenericTablePage(state: state, title: '社会考试报名', path: '/xsdjks/xsdjks_list')),
+                      ),
+                      _miniChip(
+                        context,
+                        Icons.menu_book_outlined,
+                        '教材订购',
+                        () => _open(context, _GenericTablePage(state: state, title: '教材信息', path: '/xsjc/xsjc')),
+                      ),
+                      _miniChip(
+                        context,
+                        Icons.engineering_outlined,
+                        '实践选课',
+                        () => _open(context, _GenericTablePage(state: state, title: '实践课程', path: '/syjx/findSyYyKc.do', isPost: true)),
+                      ),
+                      _miniChip(
+                        context,
+                        Icons.checklist_outlined,
+                        '预选课程',
+                        () => _open(context, _GenericTablePage(state: state, title: '预选课程', path: '/xkgl/xsyxxk', isPost: true)),
+                      ),
+                      _miniChip(
+                        context,
+                        Icons.auto_stories_outlined,
+                        '辅修报名',
+                        () => _open(context, _GenericTablePage(state: state, title: '辅修报名', path: '/fxgl/fxbmxx', isPost: true)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -453,14 +465,14 @@ class _MissingCreditsPageState extends State<_MissingCreditsPage> {
   }
 }
 
-class _StudentInfoPage extends StatefulWidget {
+class StudentInfoPage extends StatefulWidget {
   final AppState state;
-  const _StudentInfoPage({required this.state});
+  const StudentInfoPage({super.key, required this.state});
   @override
-  State<_StudentInfoPage> createState() => _StudentInfoPageState();
+  State<StudentInfoPage> createState() => _StudentInfoPageState();
 }
 
-class _StudentInfoPageState extends State<_StudentInfoPage> {
+class _StudentInfoPageState extends State<StudentInfoPage> {
   bool _loading = true;
   bool _mask = true;
   Map<String, String> _info = const {};
